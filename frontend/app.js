@@ -191,9 +191,20 @@ function renderRows(checks) {
     const tr = document.createElement('tr');
     tr.className = meta.cls;
 
+    const sym = String(c.symbol);
+    const coinCls =
+      sym === 'USDC' ? 'coin-usdc' :
+      sym === 'USDT' ? 'coin-usdt' :
+      sym === 'DAI'  ? 'coin-dai'  : 'coin-def';
+
     tr.innerHTML = `
-      <td class="sym">${escapeHtml(String(c.symbol))}</td>
-      <td class="num">${price === null ? '<span class="dash">—</span>' : price}</td>
+      <td>
+        <div class="asset-cell">
+          <span class="coin-icon ${coinCls}">${escapeHtml(sym.slice(0, 1))}</span>
+          <span>${escapeHtml(sym)}</span>
+        </div>
+      </td>
+      <td class="num">${price === null ? '<span class="dash">—</span>' : '$' + price}</td>
       <td class="num muted">${peg === null ? '—' : peg}</td>
       <td class="num ${Number(c.deviation_bps) === 0 ? 'muted' : 'dev'}">
         ${price === null ? '<span class="dash">—</span>' : bpsToPercent(c.deviation_bps)}
@@ -207,7 +218,7 @@ function renderRows(checks) {
       <td class="num">${formatAge(c.price_age)}</td>
       <td class="conf">
         <span class="bar"><span class="fill" style="width:${Number(c.confidence)}%"></span></span>
-        <span class="cfnum">${Number(c.confidence)}</span>
+        <span class="cfnum">${Number(c.confidence)}%</span>
       </td>
     `;
     tbody.appendChild(tr);
@@ -268,8 +279,10 @@ function renderPlans(plans) {
     div.className = `rescue-card ${meta.cls}`;
     div.innerHTML = `
       <div class="rc-head">
-        <span class="rc-sym">${escapeHtml(p.from)}</span>
-        <span class="badge ${meta.cls}"><i class="dot"></i>${escapeHtml(meta.label)}</span>
+        <div class="rc-title">
+          <span class="rc-sym">${escapeHtml(p.from)}</span>
+          <span class="badge ${meta.cls}"><i class="dot"></i>${escapeHtml(meta.label)}</span>
+        </div>
         <span class="rc-urg">Urgency ${Number(p.urgency)}</span>
       </div>
       <p class="rc-text">${escapeHtml(RATIONALE_TEXT[p.rationale] || String(p.rationale))}</p>
@@ -469,6 +482,19 @@ function boot() {
 
   document.querySelectorAll('[data-record]').forEach((b) => {
     b.addEventListener('click', () => recordOnChain(b.dataset.record));
+  });
+
+  document.querySelectorAll('[data-copy]').forEach((b) => {
+    b.addEventListener('click', async () => {
+      const target = $(b.dataset.copy);
+      if (!target) return;
+      try {
+        await navigator.clipboard.writeText(target.textContent);
+        const orig = b.textContent;
+        b.textContent = 'Copied';
+        setTimeout(() => { b.textContent = orig; }, 1500);
+      } catch {}
+    });
   });
 
   bindWalletButtons();

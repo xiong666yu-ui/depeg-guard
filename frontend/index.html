@@ -4,45 +4,107 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>DepegGuard · Stablecoin Depeg Monitor on Stellar</title>
-  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Ccircle cx='8' cy='8' r='6' fill='%232fbf71'/%3E%3C/svg%3E">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Ccircle cx='8' cy='8' r='6' fill='%2322d3ee'/%3E%3C/svg%3E">
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
 
 <header class="top">
-  <div class="brand">
-    <h1>DepegGuard</h1>
-    <p class="sub">Stablecoin Depeg Monitor on Stellar · Verifiable On-Chain Judgments</p>
+  <div class="brand-wrap">
+    <div class="logo-shield" aria-hidden="true">
+      <svg width="24" height="24" viewBox="0 0 24 24" fill="none">
+        <path d="M12 2L4 5.5V11.5C4 16.8 7.4 21.6 12 23C16.6 21.6 20 16.8 20 11.5V5.5L12 2Z" stroke="#22d3ee" stroke-width="1.8" fill="rgba(34,211,238,0.12)"/>
+        <path d="M9 12.2L11 14.2L15.2 9.8" stroke="#4ade80" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+      </svg>
+    </div>
+    <div class="brand">
+      <div class="brand-title-row">
+        <h1>DepegGuard</h1>
+        <span class="ver-pill">v1.4 · Verifiable On-Chain</span>
+      </div>
+      <p class="sub">Stablecoin Depeg Monitor on Stellar · Verifiable On-Chain Judgments</p>
+    </div>
   </div>
-  <p id="live" class="live info">Loading…</p>
+  <div class="top-right">
+    <p id="live" class="live info">Loading…</p>
+    <span class="net-pill">Stellar Testnet</span>
+  </div>
 </header>
 
 <main>
 
   <section class="summary" aria-label="Summary">
     <div class="stat">
-      <span class="k">Monitored</span>
-      <span class="v" id="sum-total">—</span>
+      <div class="stat-left">
+        <span class="k">Monitored</span>
+        <span class="v" id="sum-total">—</span>
+        <span class="sub-k">Active Assets</span>
+      </div>
+      <div class="stat-ring" aria-hidden="true">
+        <svg viewBox="0 0 36 36" width="38" height="38">
+          <circle cx="18" cy="18" r="14" fill="none" stroke="rgba(148,163,184,0.15)" stroke-width="3"/>
+          <circle cx="18" cy="18" r="14" fill="none" stroke="#22d3ee" stroke-width="3" stroke-dasharray="62 88" stroke-linecap="round" transform="rotate(-90 18 18)"/>
+        </svg>
+      </div>
     </div>
+
     <div class="stat ok">
-      <span class="k">Healthy</span>
-      <span class="v" id="sum-ok">—</span>
+      <div class="stat-left">
+        <span class="k">Healthy</span>
+        <span class="v" id="sum-ok">—</span>
+        <span class="sub-k">Stable &amp; Pegged</span>
+      </div>
+      <div class="stat-ring" aria-hidden="true">
+        <svg viewBox="0 0 36 36" width="38" height="38">
+          <circle cx="18" cy="18" r="14" fill="none" stroke="rgba(34,197,94,0.18)" stroke-width="3"/>
+          <circle cx="18" cy="18" r="14" fill="none" stroke="#22c55e" stroke-width="3" stroke-dasharray="68 88" stroke-linecap="round" transform="rotate(-90 18 18)"/>
+        </svg>
+      </div>
     </div>
+
     <div class="stat warn">
-      <span class="k">Alert</span>
-      <span class="v" id="sum-warn">—</span>
+      <div class="stat-left">
+        <span class="k">Alert</span>
+        <span class="v" id="sum-warn">—</span>
+        <span class="sub-k" id="sum-warn-sub">No Depeg Alerts</span>
+      </div>
+      <div class="stat-ring" aria-hidden="true">
+        <svg viewBox="0 0 36 36" width="38" height="38">
+          <circle cx="18" cy="18" r="14" fill="none" stroke="rgba(245,158,11,0.25)" stroke-width="3"/>
+        </svg>
+      </div>
     </div>
+
     <div class="stat unknown">
-      <span class="k">Unknown / Stale</span>
-      <span class="v" id="sum-unknown">—</span>
+      <div class="stat-left">
+        <span class="k">Unknown / Stale</span>
+        <span class="v" id="sum-unknown">—</span>
+        <span class="sub-k">Oracle Check</span>
+      </div>
+      <div class="stat-ring" aria-hidden="true">
+        <svg viewBox="0 0 36 36" width="38" height="38">
+          <circle cx="18" cy="18" r="14" fill="rgba(148,163,184,0.1)" stroke="rgba(148,163,184,0.22)" stroke-width="1.5"/>
+          <text x="18" y="23" text-anchor="middle" fill="#94a3b8" font-size="16" font-weight="700">!</text>
+        </svg>
+      </div>
     </div>
-    <div class="stat">
-      <span class="k">Oldest Data</span>
-      <span class="v" id="sum-age">—</span>
+
+    <div class="stat age">
+      <div class="stat-left">
+        <span class="k">Oldest Data</span>
+        <span class="v" id="sum-age">—</span>
+        <span class="sub-k">Data Age</span>
+      </div>
+      <div class="stat-ring" aria-hidden="true">
+        <svg viewBox="0 0 36 36" width="38" height="38">
+          <circle cx="18" cy="18" r="14" fill="rgba(148,163,184,0.08)" stroke="rgba(148,163,184,0.22)" stroke-width="1.5"/>
+          <path d="M18 11V18L22.5 20.5" stroke="#94a3b8" stroke-width="2" stroke-linecap="round" fill="none"/>
+        </svg>
+      </div>
     </div>
   </section>
 
-  <section class="panel">
+  <section class="panel table-panel">
     <table>
       <thead>
         <tr>
@@ -89,9 +151,15 @@
         <dt>Network</dt>
         <dd>Stellar Testnet</dd>
         <dt>Guard Contract</dt>
-        <dd><a id="guard-id" target="_blank" rel="noopener"></a></dd>
+        <dd>
+          <a id="guard-id" class="addr-pill" target="_blank" rel="noopener"></a>
+          <button type="button" class="copy-btn" data-copy="guard-id">Copy</button>
+        </dd>
         <dt>Oracle</dt>
-        <dd><a id="oracle-id" target="_blank" rel="noopener"></a></dd>
+        <dd>
+          <a id="oracle-id" class="addr-pill" target="_blank" rel="noopener"></a>
+          <button type="button" class="copy-btn" data-copy="oracle-id">Copy</button>
+        </dd>
         <dt>Price Feed</dt>
         <dd>Reflector External CEX &amp; DEX · 14 decimals · 300s refresh</dd>
       </dl>
