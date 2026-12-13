@@ -1,0 +1,14 @@
+{
+  "name": "depeg-guard-sentinel",
+  "version": "1.0.0",
+  "description": "Autonomous Keeper / Sentinel for DepegGuard on Stellar Testnet",
+  "type": "module",
+  "main": "index.mjs",
+  "scripts": {
+    "start": "node index.mjs",
+    "once": "node index.mjs --once"
+  },
+  "dependencies": {
+    "@stellar/stellar-sdk": "^13.1.0"
+  }
+}
