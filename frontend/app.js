@@ -175,6 +175,27 @@ const REASON_TEXT = {
 
 const $ = (id) => document.getElementById(id);
 
+function renderLedBar(absBps, status, hasPrice) {
+  const totalTicks = 16;
+  if (!hasPrice) {
+    return `<span class="led-bar">${'<i class="led-tick"></i>'.repeat(totalTicks)}</span>`;
+  }
+  const cls =
+    status === 'Critical' ? 'on-crit' :
+    status === 'Warning' ? 'on-warn' : 'on-ok';
+  const ratio = Math.min(absBps / 250, 1);
+  const lit =
+    status === 'Critical' ? Math.max(12, Math.round(ratio * totalTicks)) :
+    status === 'Warning' ? Math.max(7, Math.round(ratio * totalTicks)) :
+    Math.max(3, Math.min(6, Math.round(ratio * 10) + 3));
+  let html = '<span class="led-bar">';
+  for (let i = 0; i < totalTicks; i++) {
+    html += `<i class="led-tick ${i < lit ? cls : ''}"></i>`;
+  }
+  html += '</span>';
+  return html;
+}
+
 function renderRows(checks) {
   const tbody = $('rows');
   tbody.innerHTML = '';
@@ -196,28 +217,44 @@ function renderRows(checks) {
       sym === 'USDC' ? 'coin-usdc' :
       sym === 'USDT' ? 'coin-usdt' :
       sym === 'DAI'  ? 'coin-dai'  : 'coin-def';
+    const coinGlyph =
+      sym === 'USDC' ? '$' :
+      sym === 'USDT' ? '₮' :
+      sym === 'DAI'  ? '◈' : sym.slice(0, 1);
 
-    const absBps = Math.min(Math.abs(Number(c.deviation_bps)), 500);
-    const devPctWidth = Math.max(price === null ? 0 : Math.round((absBps / 500) * 100), price === null ? 0 : 6);
-    const devCls = c.status === 'Critical' ? 'crit' : c.status === 'Warning' ? 'warn' : '';
+    const absBps = Math.abs(Number(c.deviation_bps));
+    const devCls =
+      price === null ? 'neutral' :
+      c.status === 'Critical' ? 'crit' :
+      c.status === 'Warning' ? 'warn' : '';
+    const confNum = Number(c.confidence);
+    const confFillCls =
+      c.status === 'Critical' ? 'crit' :
+      c.status === 'Warning' || (confNum > 0 && confNum < 80) ? 'warn' : '';
 
     tr.innerHTML = `
       <td>
         <div class="asset-cell">
-          <span class="coin-icon ${coinCls}">${escapeHtml(sym.slice(0, 1))}</span>
+          <span class="coin-icon ${coinCls}">${escapeHtml(coinGlyph)}</span>
           <span>${escapeHtml(sym)}</span>
         </div>
       </td>
       <td class="num">${price === null ? '<span class="dash">—</span>' : '$' + price}</td>
-      <td class="num muted">${peg === null ? '—' : peg}</td>
-      <td class="num ${Number(c.deviation_bps) === 0 ? 'muted' : 'dev'}">
-        ${price === null ? '<span class="dash">—</span>' : `<span class="dev-wrap"><span>${bpsToPercent(c.deviation_bps)}</span><span class="dev-bar"><span class="dev-fill ${devCls}" style="width:${devPctWidth}%"></span></span></span>`}
-      </td>
-      <td class="conf">
-        <span class="bar"><span class="fill" style="width:${Number(c.confidence)}%"></span></span>
-        <span class="cfnum">${Number(c.confidence)}%</span>
+      <td class="num muted">${peg === null ? '—' : '$' + peg}</td>
+      <td>
+        ${
+          price === null
+            ? `<div class="dev-stack"><span class="dev-val neutral">—</span>${renderLedBar(0, c.status, false)}</div>`
+            : `<div class="dev-stack"><span class="dev-val ${devCls}">${bpsToPercent(c.deviation_bps)}</span>${renderLedBar(absBps, c.status, true)}</div>`
+        }
       </td>
       <td>
+        <div class="conf-stack">
+          <span class="cfnum">${confNum}%</span>
+          <span class="bar"><span class="fill ${confFillCls}" style="width:${confNum}%"></span></span>
+        </div>
+      </td>
+      <td class="col-status">
         <span class="badge ${meta.cls}" title="${escapeHtml(meta.hint)}">
           ${escapeHtml(meta.label)}
         </span>
@@ -227,17 +264,65 @@ function renderRows(checks) {
   }
 }
 
+function setRingProgress(id, ratio) {
+  const el = $(id);
+  if (!el) return;
+  const circum = 100.53;
+  const clamped = Math.max(0, Math.min(1, ratio));
+  el.style.strokeDashoffset = (circum * (1 - clamped)).toFixed(2);
+}
+
 function renderSummary(checks) {
+  const total = checks.length || 1;
   const count = (s) => checks.filter((c) => c.status === s).length;
-  $('sum-total').textContent = checks.length;
-  $('sum-ok').textContent = count('Healthy');
+  const okCount = count('Healthy');
   const warnCount = count('Warning') + count('Critical');
+  const unknownCount = count('Unknown') + count('Stale');
+
+  $('sum-total').textContent = checks.length;
+  $('sum-ok').textContent = okCount;
   $('sum-warn').textContent = warnCount;
+  $('sum-unknown').textContent = unknownCount;
+
+  const kpiAlert = $('kpi-alert');
+  if (kpiAlert) kpiAlert.classList.toggle('has-alert', warnCount > 0);
+  const warnSub = $('sum-warn-sub');
+  if (warnSub) warnSub.textContent = warnCount > 0 ? 'Depeg Active' : 'Low Risk';
+
   document.body.classList.toggle('alert-mode', warnCount > 0);
-  $('sum-unknown').textContent = count('Unknown') + count('Stale');
 
   const ages = checks.map((c) => Number(c.price_age)).filter((a) => a > 0);
-  $('sum-age').textContent = ages.length ? `${Math.max(...ages)}s` : '—';
+  const oldestAge = ages.length ? Math.max(...ages) : 0;
+  $('sum-age').textContent = ages.length ? `${oldestAge}s` : '—';
+
+  setRingProgress('ring-total', checks.length > 0 ? 1 : 0);
+  setRingProgress('ring-ok', okCount / total);
+  setRingProgress('ring-warn', warnCount > 0 ? Math.max(0.28, warnCount / total) : 0.08);
+  setRingProgress('ring-unknown', unknownCount > 0 ? Math.max(0.2, unknownCount / total) : 0);
+  setRingProgress('ring-age', ages.length ? Math.max(0.2, 1 - oldestAge / 900) : 0);
+
+  const callout = $('telemetry-callout');
+  const calloutText = $('callout-text');
+  const sparkAlert = $('spark-alert');
+  const sparkAlertArea = $('spark-alert-area');
+  const alerted = checks.find((c) => c.status === 'Critical' || c.status === 'Warning');
+
+  if (callout && calloutText) {
+    if (alerted) {
+      callout.classList.add('alert');
+      calloutText.innerHTML = `${escapeHtml(alerted.symbol)} PEG DEVIATION DETECTED: <strong>${bpsToPercent(alerted.deviation_bps)}</strong>`;
+      if (sparkAlert) sparkAlert.setAttribute('points', '0,22 18,20 36,19 54,14 72,18 90,10 108,16 124,7 140,12');
+      if (sparkAlertArea) sparkAlertArea.setAttribute('d', 'M0 22 L18 20 L36 19 L54 14 L72 18 L90 10 L108 16 L124 7 L140 12 L140 28 L0 28 Z');
+    } else {
+      callout.classList.remove('alert');
+      const un = checks.find((c) => c.status === 'Unknown' || c.status === 'Stale');
+      calloutText.textContent = un
+        ? `ALL PRICED PEGS NOMINAL · ${un.symbol} ORACLE FEED PENDING`
+        : 'ALL MONITORED PEGS NOMINAL · REFLECTOR ORACLE SYNCED';
+      if (sparkAlert) sparkAlert.setAttribute('points', '0,19 16,18 32,20 48,17 64,19 80,18 96,20 112,18 128,19 140,18');
+      if (sparkAlertArea) sparkAlertArea.setAttribute('d', 'M0 19 L16 18 L32 20 L48 17 L64 19 L80 18 L96 20 L112 18 L128 19 L140 18 L140 28 L0 28 Z');
+    }
+  }
 }
 
 const RATIONALE_TEXT = {
@@ -257,15 +342,17 @@ function renderPlans(plans) {
   const sub = $('rescue-sub');
   const metaEl = $('rescue-meta');
   const box = $('rescue-box');
+  const glow = $('rescue-glow');
   const shown = plans.filter((p) => Number(p.urgency) > 0);
 
   if (shown.length === 0) {
     box.classList.remove('crit');
+    if (glow) glow.classList.remove('crit-glow');
     sub.textContent = 'All Guards Armed · Nominal';
     list.innerHTML = `
-      <div class="step-row"><span>1. All monitored pegs nominal</span><span class="step-tag">READY</span></div>
-      <div class="step-row"><span>2. Safe haven routing armed</span><span class="step-tag">STANDBY</span></div>
-      <div class="step-row"><span>3. On-chain proof recording</span><span class="step-tag">ARMED</span></div>
+      <div class="step-row"><span class="step-text">1. All monitored pegs nominal</span><span class="step-tag"><i class="tag-dot"></i>READY</span></div>
+      <div class="step-row"><span class="step-text">2. Safe haven routing armed</span><span class="step-tag">STANDBY</span></div>
+      <div class="step-row"><span class="step-text">3. On-chain proof recording</span><span class="step-tag">ARMED</span></div>
     `;
     metaEl.textContent = 'NON-CUSTODIAL · ZERO FUND ACCESS · SOROBAN VERIFIED';
     return;
@@ -274,13 +361,14 @@ function renderPlans(plans) {
   const top = shown[0];
   const isCrit = top.status === 'Critical';
   box.classList.toggle('crit', isCrit);
-  sub.textContent = `${top.from} ${top.status.toUpperCase()} · URGENCY ${Number(top.urgency)}`;
+  if (glow) glow.classList.toggle('crit-glow', isCrit);
+  sub.textContent = `${top.from} DEPEG MITIGATION · URGENCY ${Number(top.urgency)}`;
 
   const haven = top.recommended ? escapeHtml(top.recommended) : 'MANUAL CHECK';
   list.innerHTML = `
-    <div class="step-row"><span>1. ${escapeHtml(RATIONALE_TEXT[top.rationale] || String(top.rationale))}</span><span class="step-tag">ALERT</span></div>
-    <div class="step-row"><span>2. Route liquidity to ${haven}</span><span class="step-tag">${top.recommended ? 'READY' : 'HOLD'}</span></div>
-    <div class="step-row"><span>3. Record ${escapeHtml(top.from)} proof on Soroban</span><span class="step-tag">ARMED</span></div>
+    <div class="step-row"><span class="step-text">1. ${escapeHtml(RATIONALE_TEXT[top.rationale] || String(top.rationale))}</span><span class="step-tag"><i class="tag-dot"></i>${isCrit ? 'URGENT' : 'READY'}</span></div>
+    <div class="step-row"><span class="step-text">2. Route liquidity to ${haven}</span><span class="step-tag">${top.recommended ? 'READY' : 'HOLD'}</span></div>
+    <div class="step-row"><span class="step-text">3. Record ${escapeHtml(top.from)} proof on Soroban</span><span class="step-tag">ARMED</span></div>
   `;
   metaEl.textContent = `SUGGESTED HAVEN: ${haven} · NON-CUSTODIAL JUDGMENT ONLY`;
 }
@@ -298,7 +386,18 @@ function escapeHtml(s) {
 function setStatus(text, kind = 'info') {
   const el = $('live');
   el.textContent = text;
-  el.className = `live ${kind}`;
+  el.className = `hud-pill live ${kind}`;
+}
+
+function setSimButtonLabel(label) {
+  const simBtn = $('btn-simulate');
+  if (!simBtn) return;
+  const span = simBtn.querySelector('.cta-label');
+  if (span) {
+    span.textContent = label;
+  } else {
+    simBtn.textContent = label;
+  }
 }
 
 // ---------------------------------------------------------------- 主流程
@@ -310,7 +409,7 @@ async function refresh() {
   const simBtn = $('btn-simulate');
   if (simBtn) {
     simBtn.classList.remove('active');
-    simBtn.textContent = 'Simulate Depeg (USDT → $0.88)';
+    setSimButtonLabel('Simulate Depeg (USDT → $0.88)');
   }
   const btn = $('btn-refresh');
   btn.disabled = true;
@@ -325,7 +424,6 @@ async function refresh() {
       const plans = await fetchPlans(checks);
       renderPlans(plans);
     } catch (e) {
-      $('rescue').hidden = true;
       console.warn('Failed to fetch rescue plans:', e);
     }
     const now = new Date().toLocaleTimeString('en-US', { hour12: false });
@@ -349,7 +447,7 @@ function toggleSimulate() {
   const simBtn = $('btn-simulate');
   if (simBtn) {
     simBtn.classList.add('active');
-    simBtn.textContent = 'Exit Simulation (Restore Live)';
+    setSimButtonLabel('Exit Simulation (Restore Live)');
   }
   simulateDepeg();
 }
@@ -411,7 +509,7 @@ function simulateDepeg() {
   renderSummary(simChecks);
   renderPlans(simPlans);
   $('err').hidden = true;
-  setStatus('SIMULATION MODE · Click "Refresh Live Data" to restore', 'warn');
+  setStatus('SIMULATION MODE · Click "Refresh Live" to restore', 'warn');
 }
 
 // ---------------------------------------------------------------- 钱包与留痕
@@ -521,7 +619,9 @@ function boot() {
 
   bindWalletButtons();
   refresh();
-  setInterval(refresh, REFRESH_MS);
+  setInterval(() => {
+    if (!isSimulating) refresh();
+  }, REFRESH_MS);
 }
 
 if (document.readyState === 'loading') {
