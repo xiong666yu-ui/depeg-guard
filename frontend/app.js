@@ -229,7 +229,9 @@ function renderSummary(checks) {
   const count = (s) => checks.filter((c) => c.status === s).length;
   $('sum-total').textContent = checks.length;
   $('sum-ok').textContent = count('Healthy');
-  $('sum-warn').textContent = count('Warning') + count('Critical');
+  const warnCount = count('Warning') + count('Critical');
+  $('sum-warn').textContent = warnCount;
+  document.body.classList.toggle('alert-mode', warnCount > 0);
   $('sum-unknown').textContent = count('Unknown') + count('Stale');
 
   const ages = checks.map((c) => Number(c.price_age)).filter((a) => a > 0);
