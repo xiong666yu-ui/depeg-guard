@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>DepegGuard · Stablecoin Depeg Monitor on Stellar</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Ccircle cx='8' cy='8' r='6' fill='%232fbf71'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<header class="top">
+  <div class="brand">
+    <h1>DepegGuard</h1>
+    <p class="sub">Stablecoin Depeg Monitor on Stellar · Verifiable On-Chain Judgments</p>
+  </div>
+  <p id="live" class="live info">Loading…</p>
+</header>
+
+<main>
+
+  <section class="summary" aria-label="Summary">
+    <div class="stat">
+      <span class="k">Monitored</span>
+      <span class="v" id="sum-total">—</span>
+    </div>
+    <div class="stat ok">
+      <span class="k">Healthy</span>
+      <span class="v" id="sum-ok">—</span>
+    </div>
+    <div class="stat warn">
+      <span class="k">Alert</span>
+      <span class="v" id="sum-warn">—</span>
+    </div>
+    <div class="stat unknown">
+      <span class="k">Unknown / Stale</span>
+      <span class="v" id="sum-unknown">—</span>
+    </div>
+    <div class="stat">
+      <span class="k">Oldest Data</span>
+      <span class="v" id="sum-age">—</span>
+    </div>
+  </section>
+
+  <section class="panel">
+    <table>
+      <thead>
+        <tr>
+          <th>Asset</th>
+          <th class="num">Price (USD)</th>
+          <th class="num">Peg Target</th>
+          <th class="num">Deviation</th>
+          <th>Status</th>
+          <th>Reason</th>
+          <th class="num">Data Age</th>
+          <th>Confidence</th>
+        </tr>
+      </thead>
+      <tbody id="rows">
+        <tr class="loading"><td colspan="8">Reading from Stellar Testnet…</td></tr>
+      </tbody>
+    </table>
+    <p id="err" class="err" hidden></p>
+  </section>
+
+  <section class="panel rescue" id="rescue" hidden>
+    <h2>Rescue Plan</h2>
+    <div id="rescue-list"></div>
+    <p class="note">Judgment only — DepegGuard never moves your funds. Execution is always up to you.</p>
+  </section>
+
+  <section class="panel actions">
+    <div class="btns">
+      <button id="btn-refresh" type="button">Refresh Live Data</button>
+      <button id="btn-simulate" type="button">Simulate Depeg (USDT → $0.88)</button>
+      <span class="sep"></span>
+      <button type="button" data-record="USDC">Record USDC</button>
+      <button type="button" data-record="USDT">Record USDT</button>
+      <button type="button" data-record="DAI">Record DAI</button>
+      <a id="txlink" class="txlink" target="_blank" rel="noopener" hidden>View Transaction →</a>
+    </div>
+    <p id="wallet-note" class="note"></p>
+  </section>
+
+  <section class="panel two">
+    <div>
+      <h2>On-Chain Info</h2>
+      <dl class="meta">
+        <dt>Network</dt>
+        <dd>Stellar Testnet</dd>
+        <dt>Guard Contract</dt>
+        <dd><a id="guard-id" target="_blank" rel="noopener"></a></dd>
+        <dt>Oracle</dt>
+        <dd><a id="oracle-id" target="_blank" rel="noopener"></a></dd>
+        <dt>Price Feed</dt>
+        <dd>Reflector External CEX &amp; DEX · 14 decimals · 300s refresh</dd>
+      </dl>
+    </div>
+    <div>
+      <h2>How to Read This</h2>
+      <ul class="rules">
+        <li><b>Deviation</b> is measured against each asset's own peg target (e.g. EURC vs EUR, not 1.00 USD).</li>
+        <li><b>Confidence</b> measures data freshness only, independent of deviation magnitude.</li>
+        <li><b>Unknown</b> (missing oracle price) and <b>Stale</b> (expired price) are distinct states.</li>
+        <li>Missing oracle prices return <b>Unknown</b> — never treated as $0.00 to avoid false 100% depeg alerts.</li>
+      </ul>
+    </div>
+  </section>
+
+</main>
+
+<script type="module" src="dist/bundle.js"></script>
+</body>
+</html>
