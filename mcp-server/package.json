@@ -1,0 +1,14 @@
+{
+  "name": "depeg-guard-mcp",
+  "version": "1.0.0",
+  "description": "MCP server for DepegGuard on Stellar Testnet — AI Agent pre-flight stablecoin risk guardrail",
+  "type": "module",
+  "main": "index.mjs",
+  "scripts": {
+    "start": "node index.mjs"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.12.0",
+    "@stellar/stellar-sdk": "^13.1.0"
+  }
+}

@@ -1,11 +1,20 @@
 # DepegGuard
 
-**On-chain depeg detection for Stellar stablecoins — with honest handling of missing data.**
+**On-chain depeg detection for Stellar stablecoins — with honest handling of missing data and an AI Agent MCP guardrail.**
+
+> **Live Dashboard**: [https://xiong666yu-ui.github.io/depeg-guard/](https://xiong666yu-ui.github.io/depeg-guard/) (includes one-click `Simulate Depeg` mode)
 
 Stellar went from one USD stablecoin to seven in 2026. More coins means a risk that did not
 exist before: any one of them can lose its peg, and you may not notice until it is too late.
 DepegGuard watches them on-chain, grades how far each one has drifted from its own peg,
-records every judgement on the ledger, and tells you where to run if you need to.
+records every judgement on the ledger, and tells both humans and **AI Agents** where to run if they need to.
+
+```mermaid
+flowchart LR
+  Oracle["Reflector Oracle\n(Testnet CEX & DEX)"] --> Contract["DepegGuard Soroban Contract\n(Check · Record · Rescue Plan)"]
+  Contract --> Dashboard["Static Web Dashboard\n(GitHub Pages · Zero Backend)"]
+  Contract --> MCP["DepegGuard MCP Server\n(AI Agent Pre-Flight Guardrail)"]
+```
 
 It never moves your money. A risk system that tells you when to run is useful; one that
 runs for you is a liability.
@@ -33,8 +42,18 @@ Recorded checks (real transactions, real oracle data):
 
 ## Run it
 
+### 1. Web Dashboard (or open the [Live Demo](https://xiong666yu-ui.github.io/depeg-guard/))
+
 The dashboard is static and talks to Stellar RPC directly from the browser. No backend,
 no wallet required to look at data.
+
+### 2. AI Agent Guardrail (MCP Server)
+
+Any MCP-compatible AI Agent (Claude, Cursor, Antigravity) can call `check_stablecoin_health` or `get_rescue_plan` before executing a payment or swap:
+
+```bash
+cd mcp-server && npm install && npm start
+```
 
 ```bash
 cd frontend
