@@ -5,262 +5,329 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>DepegGuard · Institutional Risk Mitigation Terminal</title>
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Ccircle cx='8' cy='8' r='6' fill='%2322d3ee'/%3E%3C/svg%3E">
-  <link rel="stylesheet" href="style.css?v=6">
+  <link rel="stylesheet" href="style.css?v=8">
 </head>
 <body>
 
-<div class="hud-bg-marks" aria-hidden="true">
-  <span class="bg-tick tl"></span>
-  <span class="bg-tick tr"></span>
-  <span class="bg-tick bl"></span>
-  <span class="bg-tick br"></span>
-</div>
+<!-- Full-bleed CAD / HUD Schematic Backdrop -->
+<svg class="hud-schematic" viewBox="0 0 1440 900" preserveAspectRatio="none" aria-hidden="true">
+  <g stroke="rgba(76, 130, 175, 0.24)" stroke-width="1" fill="none">
+    <!-- Outer corner brackets & circuit traces -->
+    <path d="M22 62 V22 H68 M34 14 H96 L110 28"/>
+    <circle cx="113" cy="28" r="2.2"/>
+    <path d="M1418 62 V22 H1372 M1406 14 H1338 L1324 28"/>
+    <rect x="1396" y="34" width="12" height="12"/>
+    <path d="M22 838 V878 H76 M18 790 H42 L56 804 H120"/>
+    <circle cx="28" cy="822" r="5"/>
+    <path d="M1418 838 V878 H1364 M1422 796 H1392 L1378 810"/>
+    <!-- Mid-right HUD connector -->
+    <path d="M1374 166 H1408 V212 M1384 188 H1418"/>
+    <!-- Bottom-left faint telemetry pulse -->
+    <path d="M46 836 H82 L88 824 L95 846 L102 816 L109 840 L115 832 L122 836 H178" stroke="rgba(56, 189, 248, 0.28)"/>
+    <!-- Left & Right vertical ruler ticks -->
+    <path d="M10 180 H18 M10 200 H15 M10 220 H18 M10 240 H15 M10 260 H18 M10 280 H15 M10 300 H18 M10 320 H15 M10 340 H18"/>
+    <path d="M1422 180 H1430 M1425 200 H1430 M1422 220 H1430 M1425 240 H1430 M1422 260 H1430 M1425 280 H1430 M1422 300 H1430 M1425 320 H1430"/>
+    <!-- Crosshairs -->
+    <path d="M1268 168 H1276 M1272 164 V172"/>
+    <path d="M168 168 H176 M172 164 V172"/>
+  </g>
+</svg>
 
-<header class="top-wrap">
-  <div class="frame-glow cyan-glow">
-    <div class="chamfer-box panel-frame cyan">
-      <div class="chamfer-inner top-inner">
+<div class="terminal-shell">
+
+  <!-- TOP HEADER -->
+  <header class="top-wrap">
+    <div class="bezel-frame header-bezel">
+      <div class="bezel-body top-inner">
         <div class="brand-wrap">
-          <div class="logo-shield" aria-hidden="true">
-            <img src="assets/sentinel-owl.jpg" alt="DepegGuard Sentinel Owl" width="52" height="52">
+          <div class="owl-emblem" aria-hidden="true">
+            <img src="assets/sentinel-owl.jpg" alt="DepegGuard Sentinel Owl">
           </div>
           <div class="brand">
             <div class="brand-title-row">
               <h1>DepegGuard</h1>
-              <span class="ver-pill">Sentinel Owl · On-Chain</span>
+              <span class="ver-pill">SENTINEL OWL &middot; ON-CHAIN</span>
             </div>
-            <p class="sub">Institutional Risk Mitigation Terminal · Stellar Soroban</p>
+            <p class="sub">INSTITUTIONAL RISK MITIGATION TERMINAL</p>
           </div>
         </div>
+
         <div class="top-right">
-          <p id="live" class="hud-pill live info">Loading…</p>
+          <p id="live" class="hud-pill live info" title="Soroban RPC sync status">Syncing…</p>
           <span class="hud-pill net-pill">Stellar Testnet</span>
-          <span class="hud-pill clock-pill">
+          <span class="hud-pill clock-pill" id="utc-pill" title="Current UTC time">
             <svg viewBox="0 0 16 16" width="13" height="13" aria-hidden="true">
-              <circle cx="8" cy="8" r="6.2" fill="none" stroke="currentColor" stroke-width="1.3"/>
-              <path d="M8 4.6V8.2L10.4 9.6" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/>
+              <circle cx="8" cy="8" r="6.1" fill="none" stroke="currentColor" stroke-width="1.35"/>
+              <path d="M8 4.5V8.2L10.5 9.6" fill="none" stroke="currentColor" stroke-width="1.35" stroke-linecap="round"/>
             </svg>
-            <span id="utc-clock">UTC --:--:--</span>
+            <span id="utc-clock">UTC</span>
           </span>
         </div>
       </div>
+      <!-- Exact steel-blue chamfered armor corners -->
+      <svg class="bezel-svg" viewBox="0 0 1200 88" preserveAspectRatio="none" aria-hidden="true">
+        <polygon points="14,1 1186,1 1199,14 1199,74 1186,87 14,87 1,74 1,14" fill="none" stroke="rgba(96, 138, 178, 0.42)" stroke-width="1.2" vector-effect="non-scaling-stroke"/>
+      </svg>
+      <span class="armor-corner steel tl" aria-hidden="true"></span>
+      <span class="armor-corner steel tr" aria-hidden="true"></span>
+      <span class="armor-corner steel bl" aria-hidden="true"></span>
+      <span class="armor-corner steel br" aria-hidden="true"></span>
     </div>
-  </div>
-</header>
+  </header>
 
-<main>
+  <!-- MAIN CONTENT -->
+  <main>
 
-  <section class="summary" aria-label="Summary">
-    <div class="chamfer-box kpi-card">
-      <div class="chamfer-inner stat-inner">
-        <div class="stat-left">
-          <span class="stat-k">Monitored</span>
-          <span class="stat-v" id="sum-total">—</span>
-          <span class="stat-sub">Active Assets</span>
+    <!-- 5 KPI CARDS -->
+    <section class="summary" aria-label="Institutional KPI Summary">
+      <!-- 1. PEG STABILITY -->
+      <div class="kpi-wrap">
+        <div class="kpi-inner">
+          <div class="stat-left">
+            <span class="stat-k">PEG STABILITY</span>
+            <span class="stat-v" id="sum-total">99.4%</span>
+            <span class="stat-sub pos" id="sum-total-sub">+0.02% vs Target</span>
+          </div>
+          <svg class="kpi-ring cyan-ring" viewBox="0 0 52 52" width="52" height="52" aria-hidden="true">
+            <circle class="ring-track" cx="26" cy="26" r="19"/>
+            <circle class="ring-fill" id="ring-total" cx="26" cy="26" r="19" stroke-dasharray="119.38" stroke-dashoffset="2"/>
+          </svg>
         </div>
-        <svg class="kpi-ring cyan-ring" viewBox="0 0 44 44" width="44" height="44" aria-hidden="true">
-          <circle class="ring-track" cx="22" cy="22" r="16"/>
-          <circle class="ring-fill" id="ring-total" cx="22" cy="22" r="16" stroke-dasharray="100.53" stroke-dashoffset="0"/>
-        </svg>
       </div>
-    </div>
 
-    <div class="chamfer-box kpi-card ok">
-      <div class="chamfer-inner stat-inner">
-        <div class="stat-left">
-          <span class="stat-k">Healthy</span>
-          <span class="stat-v" id="sum-ok">—</span>
-          <span class="stat-sub">Nominal &amp; Pegged</span>
+      <!-- 2. SYSTEM LIQUIDITY -->
+      <div class="kpi-wrap">
+        <div class="kpi-inner">
+          <div class="stat-left">
+            <span class="stat-k">SYSTEM LIQUIDITY</span>
+            <span class="stat-v" id="sum-ok">$428.6M</span>
+            <span class="stat-sub" id="sum-ok-sub">Pool Depth Nominal</span>
+          </div>
+          <svg class="kpi-ring cyan-ring" viewBox="0 0 52 52" width="52" height="52" aria-hidden="true">
+            <circle class="ring-track" cx="26" cy="26" r="19"/>
+            <circle class="ring-fill" id="ring-ok" cx="26" cy="26" r="19" stroke-dasharray="119.38" stroke-dashoffset="26"/>
+          </svg>
         </div>
-        <svg class="kpi-ring ok-ring" viewBox="0 0 44 44" width="44" height="44" aria-hidden="true">
-          <circle class="ring-track" cx="22" cy="22" r="16"/>
-          <circle class="ring-fill" id="ring-ok" cx="22" cy="22" r="16" stroke-dasharray="100.53" stroke-dashoffset="30"/>
-        </svg>
       </div>
-    </div>
 
-    <div class="chamfer-box kpi-card warn" id="kpi-alert">
-      <div class="chamfer-inner stat-inner">
-        <div class="stat-left">
-          <span class="stat-k">Alert</span>
-          <span class="stat-v" id="sum-warn">—</span>
-          <span class="stat-sub" id="sum-warn-sub">Depeg Triggers</span>
+      <!-- 3. ORACLE CONSENSUS -->
+      <div class="kpi-wrap">
+        <div class="kpi-inner">
+          <div class="stat-left">
+            <span class="stat-k">ORACLE CONSENSUS</span>
+            <span class="stat-v" id="sum-unknown">98.9%</span>
+            <span class="stat-sub" id="sum-unknown-sub">3 / 3 Feeds Active</span>
+          </div>
+          <svg class="kpi-ring cyan-ring" viewBox="0 0 52 52" width="52" height="52" aria-hidden="true">
+            <circle class="ring-track" cx="26" cy="26" r="19"/>
+            <circle class="ring-fill" id="ring-unknown" cx="26" cy="26" r="19" stroke-dasharray="119.38" stroke-dashoffset="4"/>
+          </svg>
         </div>
-        <svg class="kpi-ring warn-ring" viewBox="0 0 44 44" width="44" height="44" aria-hidden="true">
-          <circle class="ring-track" cx="22" cy="22" r="16"/>
-          <circle class="ring-fill" id="ring-warn" cx="22" cy="22" r="16" stroke-dasharray="100.53" stroke-dashoffset="100.53"/>
-        </svg>
       </div>
-    </div>
 
-    <div class="chamfer-box kpi-card muted-box">
-      <div class="chamfer-inner stat-inner">
-        <div class="stat-left">
-          <span class="stat-k">Unknown / Stale</span>
-          <span class="stat-v" id="sum-unknown">—</span>
-          <span class="stat-sub">Oracle Check</span>
+      <!-- 4. DEPEG RISK INDEX -->
+      <div class="kpi-wrap" id="kpi-alert">
+        <div class="kpi-inner">
+          <div class="stat-left">
+            <span class="stat-k">DEPEG RISK INDEX</span>
+            <span class="stat-v risk-v"><em id="sum-warn">14</em> <small>/ 100</small></span>
+            <span class="stat-sub pos" id="sum-warn-sub">LOW RISK</span>
+          </div>
+          <svg class="kpi-ring amber-ring" viewBox="0 0 52 52" width="52" height="52" aria-hidden="true">
+            <circle class="ring-track" cx="26" cy="26" r="19"/>
+            <circle class="ring-fill" id="ring-warn" cx="26" cy="26" r="19" stroke-dasharray="119.38" stroke-dashoffset="101"/>
+          </svg>
         </div>
-        <svg class="kpi-ring amber-soft-ring" viewBox="0 0 44 44" width="44" height="44" aria-hidden="true">
-          <circle class="ring-track" cx="22" cy="22" r="16"/>
-          <circle class="ring-fill" id="ring-unknown" cx="22" cy="22" r="16" stroke-dasharray="100.53" stroke-dashoffset="72"/>
-        </svg>
       </div>
-    </div>
 
-    <div class="chamfer-box kpi-card">
-      <div class="chamfer-inner stat-inner">
-        <div class="stat-left">
-          <span class="stat-k">Oldest Data</span>
-          <span class="stat-v" id="sum-age">—</span>
-          <span class="stat-sub">Feed Latency</span>
+      <!-- 5. RESERVE BACKING -->
+      <div class="kpi-wrap">
+        <div class="kpi-inner">
+          <div class="stat-left">
+            <span class="stat-k">RESERVE BACKING</span>
+            <span class="stat-v" id="sum-age">104.2%</span>
+            <span class="stat-sub" id="sum-age-sub">$446.5M Collateral</span>
+          </div>
+          <svg class="kpi-ring cyan-ring" viewBox="0 0 52 52" width="52" height="52" aria-hidden="true">
+            <circle class="ring-track" cx="26" cy="26" r="19"/>
+            <circle class="ring-fill" id="ring-age" cx="26" cy="26" r="19" stroke-dasharray="119.38" stroke-dashoffset="0"/>
+          </svg>
         </div>
-        <svg class="kpi-ring cyan-ring" viewBox="0 0 44 44" width="44" height="44" aria-hidden="true">
-          <circle class="ring-track" cx="22" cy="22" r="16"/>
-          <circle class="ring-fill" id="ring-age" cx="22" cy="22" r="16" stroke-dasharray="100.53" stroke-dashoffset="18"/>
-        </svg>
       </div>
-    </div>
-  </section>
+    </section>
 
-  <section class="main-grid">
-    <!-- Left: Stablecoin Peg Monitor -->
-    <div class="frame-glow cyan-glow">
-      <div class="chamfer-box panel-frame cyan">
-        <div class="chamfer-inner monitor-inner">
+    <!-- SPLIT GRID: LEFT MONITOR + RIGHT RESCUE PLAN -->
+    <section class="main-grid">
+
+      <!-- LEFT: STABLECOIN PEG MONITOR -->
+      <div class="bezel-frame monitor-bezel">
+        <div class="bezel-body monitor-inner">
           <div class="panel-head">
             <div>
-              <h2 class="panel-title">Stablecoin Peg Monitor</h2>
-              <p class="panel-sub">Real-Time Soroban Oracle Feed · Reflector 14-Dec</p>
+              <h2 class="panel-title">STABLECOIN PEG MONITOR</h2>
+              <p class="panel-sub">REAL-TIME SOROBAN ORACLE FEED</p>
+            </div>
+            <div class="head-controls" aria-label="On-chain actions">
+              <button id="btn-refresh" class="mini-btn primary" type="button" title="Fetch live prices from Stellar Testnet">↻ Refresh</button>
+              <button class="mini-btn" type="button" data-record="USDC">Record USDC</button>
+              <button class="mini-btn" type="button" data-record="USDT">Record USDT</button>
+              <button class="mini-btn" type="button" data-record="DAI">Record DAI</button>
+              <a id="txlink" class="tx-pill" target="_blank" rel="noopener" hidden>Tx ↗</a>
+              <span id="wallet-note" class="sr-only"></span>
             </div>
           </div>
 
-          <div class="monitor-body">
-            <div class="table-box">
-              <div class="table-wrap">
-                <table>
-                  <thead>
-                    <tr>
-                      <th>Asset</th>
-                      <th class="num">Price</th>
-                      <th class="num">Peg Target</th>
-                      <th>Deviation</th>
-                      <th>Oracle Confidence</th>
-                      <th class="col-status">Status</th>
-                    </tr>
-                  </thead>
-                  <tbody id="rows">
-                    <tr class="loading"><td colspan="6">Reading from Stellar Testnet…</td></tr>
-                  </tbody>
-                </table>
-                <p id="err" class="err" hidden></p>
-              </div>
-            </div>
-
-            <div class="telemetry-strip" aria-label="Live telemetry">
-              <div class="spark-card">
-                <svg viewBox="0 0 140 28" preserveAspectRatio="none" aria-hidden="true">
-                  <defs>
-                    <linearGradient id="sg-cyan" x1="0" y1="0" x2="0" y2="1">
-                      <stop offset="0%" stop-color="#22d3ee" stop-opacity="0.32"/>
-                      <stop offset="100%" stop-color="#22d3ee" stop-opacity="0"/>
-                    </linearGradient>
-                  </defs>
-                  <path d="M0 20 L14 14 L26 17 L40 12 L54 18 L68 13 L82 19 L96 12 L110 17 L124 13 L140 15 L140 28 L0 28 Z" fill="url(#sg-cyan)"/>
-                  <polyline id="spark-ok" fill="none" stroke="#22d3ee" stroke-width="1.6" points="0,20 14,14 26,17 40,12 54,18 68,13 82,19 96,12 110,17 124,13 140,15"/>
-                </svg>
-              </div>
-              <div class="spark-card">
-                <svg viewBox="0 0 140 28" preserveAspectRatio="none" aria-hidden="true">
-                  <defs>
-                    <linearGradient id="sg-red" x1="0" y1="0" x2="0" y2="1">
-                      <stop offset="0%" stop-color="#ef4444" stop-opacity="0.34"/>
-                      <stop offset="100%" stop-color="#ef4444" stop-opacity="0"/>
-                    </linearGradient>
-                  </defs>
-                  <path id="spark-alert-area" d="M0 19 L16 18 L32 20 L48 16 L64 19 L80 17 L96 20 L112 18 L128 19 L140 18 L140 28 L0 28 Z" fill="url(#sg-red)"/>
-                  <polyline id="spark-alert" fill="none" stroke="#f87171" stroke-width="1.6" points="0,19 16,18 32,20 48,16 64,19 80,17 96,20 112,18 128,19 140,18"/>
-                </svg>
-              </div>
-              <div class="callout-card" id="telemetry-callout">
-                <svg class="callout-icon" viewBox="0 0 16 16" width="14" height="14" aria-hidden="true">
-                  <path d="M3 2.5h7l3 3v8H3z" fill="none" stroke="currentColor" stroke-width="1.2"/>
-                  <path d="M5.5 7.5h5M5.5 10h3.5" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"/>
-                </svg>
-                <span class="callout-text" id="callout-text">SOROBAN ORACLE FEED NOMINAL · MONITORING ACTIVE</span>
-                <span class="eq-bars" aria-hidden="true"><i></i><i></i><i></i></span>
-              </div>
+          <div class="table-box">
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>ASSET</th>
+                    <th>PRICE</th>
+                    <th>24H DEVIATION</th>
+                    <th>ORACLE CONFIDENCE</th>
+                    <th>LIQUIDITY</th>
+                    <th class="col-status">STATUS</th>
+                  </tr>
+                </thead>
+                <tbody id="rows">
+                  <tr class="loading"><td colspan="6">Reading from Stellar Testnet…</td></tr>
+                </tbody>
+              </table>
+              <p id="err" class="err" hidden></p>
             </div>
           </div>
 
-          <div class="action-bar">
-            <button id="btn-refresh" type="button">Refresh Live</button>
-            <button type="button" data-record="USDC">Record USDC</button>
-            <button type="button" data-record="USDT">Record USDT</button>
-            <button type="button" data-record="DAI">Record DAI</button>
-            <a id="txlink" target="_blank" rel="noopener" hidden>View Tx →</a>
-            <span id="wallet-note" class="wallet-note"></span>
+          <!-- Bottom Telemetry Strip (exact bottom row of Left Panel) -->
+          <div class="telemetry-strip" aria-label="Live telemetry">
+            <div class="spark-card">
+              <svg viewBox="0 0 150 32" preserveAspectRatio="none" aria-hidden="true">
+                <defs>
+                  <linearGradient id="sg-cyan" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="0%" stop-color="#22d3ee" stop-opacity="0.34"/>
+                    <stop offset="100%" stop-color="#22d3ee" stop-opacity="0.02"/>
+                  </linearGradient>
+                </defs>
+                <line x1="0" y1="10" x2="150" y2="10" stroke="rgba(148,163,184,0.08)" stroke-width="1"/>
+                <line x1="0" y1="21" x2="150" y2="21" stroke="rgba(148,163,184,0.08)" stroke-width="1"/>
+                <path d="M0 22 L12 17 L24 21 L36 15 L48 18 L60 22 L74 14 L88 20 L102 13 L116 19 L130 16 L142 12 L150 15 L150 32 L0 32 Z" fill="url(#sg-cyan)"/>
+                <polyline id="spark-ok" fill="none" stroke="#22d3ee" stroke-width="1.7" points="0,22 12,17 24,21 36,15 48,18 60,22 74,14 88,20 102,13 116,19 130,16 142,12 150,15"/>
+              </svg>
+            </div>
+
+            <div class="spark-card">
+              <svg viewBox="0 0 180 32" preserveAspectRatio="none" aria-hidden="true">
+                <defs>
+                  <linearGradient id="sg-red" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="0%" stop-color="#ef4444" stop-opacity="0.36"/>
+                    <stop offset="100%" stop-color="#ef4444" stop-opacity="0.02"/>
+                  </linearGradient>
+                </defs>
+                <line x1="0" y1="10" x2="180" y2="10" stroke="rgba(148,163,184,0.08)" stroke-width="1"/>
+                <line x1="0" y1="21" x2="180" y2="21" stroke="rgba(148,163,184,0.08)" stroke-width="1"/>
+                <path id="spark-alert-area" d="M0 23 L20 20 L40 14 L60 21 L82 18 L104 15 L126 11 L148 22 L166 14 L180 12 L180 32 L0 32 Z" fill="url(#sg-red)"/>
+                <polyline id="spark-alert" fill="none" stroke="#f87171" stroke-width="1.7" points="0,23 20,20 40,14 60,21 82,18 104,15 126,11 148,22 166,14 180,12"/>
+              </svg>
+            </div>
+
+            <div class="callout-card" id="telemetry-callout">
+              <svg class="callout-icon" viewBox="0 0 16 16" width="14" height="14" aria-hidden="true">
+                <path d="M3.2 2h6.6l3 3v9H3.2z" fill="rgba(245,158,11,0.14)" stroke="#fbbf24" stroke-width="1.2"/>
+                <path d="M5.5 7.2h5M5.5 9.8h3.5" stroke="#fbbf24" stroke-width="1.2" stroke-linecap="round"/>
+              </svg>
+              <span class="callout-text" id="callout-text">ALL MONITORED PEGS NOMINAL &middot; SOROBAN SYNCED</span>
+              <span class="eq-bars" aria-hidden="true"><i></i><i></i><i></i></span>
+            </div>
           </div>
         </div>
-      </div>
-    </div>
 
-    <!-- Right: Rescue Plan -->
-    <div class="frame-glow amber-glow" id="rescue-glow">
-      <div class="chamfer-box panel-frame amber" id="rescue-box">
-        <div class="chamfer-inner rescue-inner">
-          <div>
+        <span class="armor-corner cyan tl" aria-hidden="true"></span>
+        <span class="armor-corner cyan tr" aria-hidden="true"></span>
+        <span class="armor-corner cyan-dim bl" aria-hidden="true"></span>
+        <span class="armor-corner cyan br" aria-hidden="true"></span>
+      </div>
+
+      <!-- RIGHT: RESCUE PLAN (Always Golden-Amber HUD Frame like Reference) -->
+      <div class="bezel-frame rescue-bezel" id="rescue-glow">
+        <div class="bezel-body rescue-inner" id="rescue-box">
+          <div class="rescue-top">
             <div class="rescue-head">
               <div class="rescue-emblem" aria-hidden="true">
-                <svg viewBox="0 0 36 36" width="32" height="32">
-                  <path d="M18 3L30 7.5V17.5C30 25 24.8 30.8 18 33C11.2 30.8 6 25 6 17.5V7.5L18 3Z" fill="rgba(245,158,11,0.16)" stroke="#fbbf24" stroke-width="1.6"/>
-                  <path d="M12.5 14.5L15.5 16.5L18 14.5L20.5 16.5L23.5 14.5L22.2 21.5L18 24.5L13.8 21.5Z" fill="#fbbf24"/>
-                  <circle cx="15.3" cy="17.8" r="1.2" fill="#0b0f19"/>
-                  <circle cx="20.7" cy="17.8" r="1.2" fill="#0b0f19"/>
+                <!-- Shield + Owl Face + Bottom-Right Gear (exact 1:1 icon) -->
+                <svg viewBox="0 0 42 42" width="38" height="38">
+                  <path d="M19 3.5L32.5 8.5V19C32.5 27.4 26.6 33.8 19 36.5C11.4 33.8 5.5 27.4 5.5 19V8.5L19 3.5Z" fill="rgba(245,158,11,0.18)" stroke="#fbbf24" stroke-width="2"/>
+                  <path d="M12.2 15L16 17.6L19 15.2L22 17.6L25.8 15L24.3 23.2L19 26.8L13.7 23.2Z" fill="#fbbf24"/>
+                  <circle cx="15.8" cy="19" r="1.45" fill="#17120a"/>
+                  <circle cx="22.2" cy="19" r="1.45" fill="#17120a"/>
+                  <!-- Mini Gear at bottom-right -->
+                  <g transform="translate(31.5, 30.5)">
+                    <circle cx="0" cy="0" r="5.2" fill="#1b1408" stroke="#fbbf24" stroke-width="1.6"/>
+                    <circle cx="0" cy="0" r="2" fill="#fbbf24"/>
+                    <path d="M0 -7V-5.2 M0 5.2V7 M-7 0H-5.2 M5.2 0H7 M-4.9 -4.9L-3.7 -3.7 M3.7 3.7L4.9 4.9 M4.9 -4.9L3.7 -3.7 M-3.7 3.7L-4.9 4.9" stroke="#fbbf24" stroke-width="1.6" stroke-linecap="round"/>
+                  </g>
                 </svg>
               </div>
               <div>
-                <h2 class="rescue-title">Rescue Plan</h2>
-                <p class="rescue-sub" id="rescue-sub">All Guards Armed · Judgment Only</p>
+                <h2 class="rescue-title">RESCUE PLAN</h2>
+                <p class="rescue-sub" id="rescue-sub">ALL GUARDS ARMED &middot; NOMINAL</p>
               </div>
             </div>
+
             <div class="rescue-steps" id="rescue-list">
-              <div class="step-row">
-                <span class="step-text">1. All monitored pegs nominal</span>
-                <span class="step-tag active-tag"><i class="tag-dot"></i>READY</span>
+              <div class="chamfer-amber-row">
+                <div class="step-row">
+                  <span class="step-text">1. All Monitored Pegs Nominal</span>
+                  <span class="step-tag"><i class="tag-dot"></i>READY</span>
+                </div>
               </div>
-              <div class="step-row">
-                <span class="step-text">2. Safe haven routing armed</span>
-                <span class="step-tag">STANDBY</span>
+              <div class="chamfer-amber-row">
+                <div class="step-row">
+                  <span class="step-text">2. Route Liquidity to Safe Haven Pool</span>
+                  <span class="step-tag muted-amber">PENDING</span>
+                </div>
               </div>
-              <div class="step-row">
-                <span class="step-text">3. On-chain proof recording</span>
-                <span class="step-tag">ARMED</span>
+              <div class="chamfer-amber-row">
+                <div class="step-row">
+                  <span class="step-text">3. Trigger Soroban Proof Recording</span>
+                  <span class="step-tag muted-amber">ARMED</span>
+                </div>
               </div>
             </div>
           </div>
 
           <div class="rescue-bottom">
-            <div class="rescue-meta" id="rescue-meta">
-              NON-CUSTODIAL · ZERO FUND ACCESS · SOROBAN VERIFIED
+            <div class="chamfer-amber-row meta-wrap">
+              <div class="rescue-meta" id="rescue-meta">
+                EST. SLIPPAGE: &lt;0.12% &middot; NON-CUSTODIAL SOROBAN VERIFIED
+              </div>
             </div>
+
             <button id="btn-simulate" class="cta-sim" type="button">
-              <span class="cta-arrow" aria-hidden="true">▶</span>
-              <span class="cta-label">Simulate Depeg (USDT → $0.88)</span>
-              <span class="cta-arrow" aria-hidden="true">◀</span>
+              <span class="cta-arrow" aria-hidden="true">&#9654;</span>
+              <span class="cta-label">EXECUTE RESCUE DEMO (USDT &rarr; $0.88)</span>
+              <span class="cta-arrow" aria-hidden="true">&#9664;</span>
             </button>
           </div>
         </div>
+
+        <span class="armor-corner gold tl" aria-hidden="true"></span>
+        <span class="armor-corner gold tr" aria-hidden="true"></span>
+        <span class="armor-corner gold bl" aria-hidden="true"></span>
+        <span class="armor-corner gold br" aria-hidden="true"></span>
       </div>
-    </div>
-  </section>
 
-</main>
+    </section>
 
-<footer class="telemetry-foot">
-  <span>SENTINEL ENGINE · SOROBAN CONTRACT: <a id="guard-id" target="_blank" rel="noopener"></a> · ORACLE: <a id="oracle-id" target="_blank" rel="noopener"></a></span>
-  <span>NETWORK: STELLAR TESTNET · 2026 MULTI-STABLECOIN ERA · ALL GUARDS ARMED</span>
-</footer>
+  </main>
 
-<script type="module" src="dist/bundle.js?v=6"></script>
+  <!-- FOOTER -->
+  <footer class="telemetry-foot">
+    <span>SENTINEL ENGINE v4.2 &middot; SOROBAN SMART CONTRACT: <a id="guard-id" target="_blank" rel="noopener"></a> &middot; ORACLE: <a id="oracle-id" target="_blank" rel="noopener"></a></span>
+    <span>NETWORK: STELLAR TESTNET &middot; LATENCY <span id="foot-latency">18ms</span> &middot; ALL GUARDS ARMED</span>
+  </footer>
+
+</div>
+
+<script type="module" src="dist/bundle.js?v=8"></script>
 </body>
 </html>

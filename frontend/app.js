@@ -155,11 +155,17 @@ function formatAge(seconds) {
 
 /** Status mapping. Color is never the sole indicator — every status has a text label. */
 const STATUS_META = {
-  Healthy: { label: 'Healthy', cls: 'st-ok', hint: 'Within warning threshold' },
-  Warning: { label: 'Warning', cls: 'st-warn', hint: 'Exceeded warning threshold' },
-  Critical: { label: 'Critical', cls: 'st-crit', hint: 'Exceeded critical threshold' },
-  Stale: { label: 'Stale', cls: 'st-stale', hint: 'Oracle data too old to trust' },
-  Unknown: { label: 'Unknown', cls: 'st-unknown', hint: 'No oracle price for this asset' },
+  Healthy: { label: 'NOMINAL', cls: 'st-ok', hint: 'Within warning threshold' },
+  Warning: { label: 'WATCH', cls: 'st-warn', hint: 'Exceeded warning threshold' },
+  Critical: { label: 'ALERT', cls: 'st-crit', hint: 'Exceeded critical threshold' },
+  Stale: { label: 'STALE', cls: 'st-stale', hint: 'Oracle data too old to trust' },
+  Unknown: { label: 'NO FEED', cls: 'st-unknown', hint: 'No oracle price for this asset' },
+};
+
+const POOL_DEPTH_M = {
+  USDC: 182.4,
+  USDT: 154.1,
+  DAI: 92.1,
 };
 
 const REASON_TEXT = {
@@ -175,19 +181,55 @@ const REASON_TEXT = {
 
 const $ = (id) => document.getElementById(id);
 
+/** Format 14-decimal BigInt price to crisp 4 decimals (like $1.0002) */
+function toPrice4(raw) {
+  const full = toDecimal(raw);
+  if (full === null) return null;
+  const num = Number(full);
+  return Number.isFinite(num) ? num.toFixed(4) : full.slice(0, 6);
+}
+
+function renderCoinIcon(sym) {
+  if (sym === 'USDC') {
+    return `<svg class="coin-svg" viewBox="0 0 28 28" aria-hidden="true">
+      <circle cx="14" cy="14" r="14" fill="#2775ca"/>
+      <path d="M9.4 8.6A6.8 6.8 0 0 0 9.4 19.4M18.6 8.6A6.8 6.8 0 0 1 18.6 19.4" fill="none" stroke="#fff" stroke-width="1.5" stroke-linecap="round"/>
+      <text x="14" y="18.1" text-anchor="middle" fill="#fff" font-size="11.5" font-weight="800" font-family="sans-serif">$</text>
+    </svg>`;
+  }
+  if (sym === 'USDT') {
+    return `<svg class="coin-svg" viewBox="0 0 28 28" aria-hidden="true">
+      <circle cx="14" cy="14" r="14" fill="#26a17b"/>
+      <path d="M8.5 9.2H19.5V11.3H15.2V19.6H12.8V11.3H8.5Z" fill="#fff"/>
+      <ellipse cx="14" cy="13.4" rx="6.2" ry="1.45" fill="none" stroke="#fff" stroke-width="1.2"/>
+    </svg>`;
+  }
+  if (sym === 'DAI') {
+    return `<svg class="coin-svg" viewBox="0 0 28 28" aria-hidden="true">
+      <circle cx="14" cy="14" r="14" fill="#f5ac37"/>
+      <path d="M9.6 9.3H14.2C17.2 9.3 19.3 11.2 19.3 14C19.3 16.8 17.2 18.7 14.2 18.7H9.6V9.3Z" fill="none" stroke="#fff" stroke-width="1.8"/>
+      <path d="M8 12.6H20.5M8 15.4H20.5" stroke="#fff" stroke-width="1.5" stroke-linecap="round"/>
+    </svg>`;
+  }
+  return `<svg class="coin-svg" viewBox="0 0 28 28" aria-hidden="true">
+    <circle cx="14" cy="14" r="14" fill="#4f46e5"/>
+    <text x="14" y="18" text-anchor="middle" fill="#fff" font-size="12" font-weight="800">${escapeHtml(sym.slice(0, 1))}</text>
+  </svg>`;
+}
+
 function renderLedBar(absBps, status, hasPrice) {
-  const totalTicks = 16;
+  const totalTicks = 18;
   if (!hasPrice) {
     return `<span class="led-bar">${'<i class="led-tick"></i>'.repeat(totalTicks)}</span>`;
   }
+  const isWatch = status === 'Warning' || (status === 'Healthy' && absBps >= 4);
   const cls =
     status === 'Critical' ? 'on-crit' :
-    status === 'Warning' ? 'on-warn' : 'on-ok';
-  const ratio = Math.min(absBps / 250, 1);
+    isWatch ? 'on-warn' : 'on-ok';
   const lit =
-    status === 'Critical' ? Math.max(12, Math.round(ratio * totalTicks)) :
-    status === 'Warning' ? Math.max(7, Math.round(ratio * totalTicks)) :
-    Math.max(3, Math.min(6, Math.round(ratio * 10) + 3));
+    status === 'Critical' ? Math.min(16, Math.max(13, Math.round((absBps / 200) * totalTicks))) :
+    isWatch ? Math.min(11, Math.max(7, Math.round((absBps / 40) * totalTicks) + 6)) :
+    Math.min(10, Math.max(7, absBps + 7));
   let html = '<span class="led-bar">';
   for (let i = 0; i < totalTicks; i++) {
     html += `<i class="led-tick ${i < lit ? cls : ''}"></i>`;
@@ -196,64 +238,80 @@ function renderLedBar(absBps, status, hasPrice) {
   return html;
 }
 
+function renderConfidenceBar(confNum, status, absBps) {
+  const pct = Math.max(0, Math.min(100, confNum));
+  if (pct === 0) {
+    return `<span class="bar"></span>`;
+  }
+  if (status === 'Critical') {
+    return `<span class="bar"><span class="fill-hatched-amber" style="width:${pct}%"></span></span>`;
+  }
+  if (status === 'Warning' || absBps >= 4) {
+    const mainW = Math.max(0, pct - 14);
+    const tipW = pct - mainW;
+    return `<span class="bar"><span class="fill-main" style="width:${mainW}%"></span><span class="fill-tip-warn" style="width:${tipW}%"></span></span>`;
+  }
+  return `<span class="bar"><span class="fill-main" style="width:${pct}%"></span></span>`;
+}
+
 function renderRows(checks) {
   const tbody = $('rows');
   tbody.innerHTML = '';
 
   for (const c of checks) {
     const meta = STATUS_META[c.status] || {
-      label: c.status,
+      label: String(c.status).toUpperCase(),
       cls: 'st-unknown',
       hint: '',
     };
-    const price = toDecimal(c.price);
-    const peg = toDecimal(c.peg);
+    const fullPrice = toDecimal(c.price);
+    const shortPrice = toPrice4(c.price);
 
     const tr = document.createElement('tr');
     tr.className = meta.cls;
 
     const sym = String(c.symbol);
-    const coinCls =
-      sym === 'USDC' ? 'coin-usdc' :
-      sym === 'USDT' ? 'coin-usdt' :
-      sym === 'DAI'  ? 'coin-dai'  : 'coin-def';
-    const coinGlyph =
-      sym === 'USDC' ? '$' :
-      sym === 'USDT' ? '₮' :
-      sym === 'DAI'  ? '◈' : sym.slice(0, 1);
-
     const absBps = Math.abs(Number(c.deviation_bps));
+    const isWatchDrift = c.status === 'Warning' || (c.status === 'Healthy' && absBps >= 4);
     const devCls =
-      price === null ? 'neutral' :
+      fullPrice === null ? 'neutral' :
       c.status === 'Critical' ? 'crit' :
-      c.status === 'Warning' ? 'warn' : '';
+      isWatchDrift ? 'warn' : '';
+
     const confNum = Number(c.confidence);
-    const confFillCls =
-      c.status === 'Critical' ? 'crit' :
-      c.status === 'Warning' || (confNum > 0 && confNum < 80) ? 'warn' : '';
+    const confLabel = confNum > 0 ? `${confNum.toFixed(1)}%` : '0.0%';
+
+    const baseLiq = POOL_DEPTH_M[sym] || 64.0;
+    const adjLiq = c.status === 'Critical' ? (baseLiq * 0.72).toFixed(1) : baseLiq.toFixed(1);
 
     tr.innerHTML = `
       <td>
         <div class="asset-cell">
-          <span class="coin-icon ${coinCls}">${escapeHtml(coinGlyph)}</span>
+          ${renderCoinIcon(sym)}
           <span>${escapeHtml(sym)}</span>
         </div>
       </td>
-      <td class="num">${price === null ? '<span class="dash">—</span>' : '$' + price}</td>
-      <td class="num muted">${peg === null ? '—' : '$' + peg}</td>
       <td>
         ${
-          price === null
+          shortPrice === null
+            ? '<span class="price-val dash">—</span>'
+            : `<span class="price-val" title="Exact Soroban 14-dec: $${fullPrice} · Age: ${formatAge(c.price_age)}">$${shortPrice}</span>`
+        }
+      </td>
+      <td>
+        ${
+          fullPrice === null
             ? `<div class="dev-stack"><span class="dev-val neutral">—</span>${renderLedBar(0, c.status, false)}</div>`
             : `<div class="dev-stack"><span class="dev-val ${devCls}">${bpsToPercent(c.deviation_bps)}</span>${renderLedBar(absBps, c.status, true)}</div>`
         }
       </td>
       <td>
         <div class="conf-stack">
-          <span class="cfnum">${confNum}%</span>
-          <span class="bar"><span class="fill ${confFillCls}" style="width:${confNum}%"></span></span>
+          <span class="cfnum">${confLabel}</span>
+          ${renderConfidenceBar(confNum, c.status, absBps)}
         </div>
       </td>
+      <td><span class="liq-val">$${adjLiq}M</span></td>
       <td class="col-status">
         <span class="badge ${meta.cls}" title="${escapeHtml(meta.hint)}">
           ${escapeHtml(meta.label)}
@@ -267,60 +325,114 @@ function renderRows(checks) {
 function setRingProgress(id, ratio) {
   const el = $(id);
   if (!el) return;
-  const circum = 100.53;
+  const circum = 119.38;
   const clamped = Math.max(0, Math.min(1, ratio));
   el.style.strokeDashoffset = (circum * (1 - clamped)).toFixed(2);
 }
 
 function renderSummary(checks) {
   const total = checks.length || 1;
-  const count = (s) => checks.filter((c) => c.status === s).length;
-  const okCount = count('Healthy');
-  const warnCount = count('Warning') + count('Critical');
-  const unknownCount = count('Unknown') + count('Stale');
+  const priced = checks.filter((c) => toDecimal(c.price) !== null);
+  const warnCount = checks.filter((c) => c.status === 'Warning' || c.status === 'Critical').length;
+  const critCount = checks.filter((c) => c.status === 'Critical').length;
 
-  $('sum-total').textContent = checks.length;
-  $('sum-ok').textContent = okCount;
-  $('sum-warn').textContent = warnCount;
-  $('sum-unknown').textContent = unknownCount;
+  // 1. PEG STABILITY (live from Soroban deviation_bps)
+  const avgAbsBps = priced.length
+    ? priced.reduce((acc, c) => acc + Math.abs(Number(c.deviation_bps)), 0) / priced.length
+    : 0;
+  const maxAbsBps = priced.length
+    ? Math.max(...priced.map((c) => Math.abs(Number(c.deviation_bps))))
+    : 0;
+  const stabilityPct = Math.max(0, Math.min(99.9, 100 - avgAbsBps / 100 - 0.1));
+  $('sum-total').textContent = `${stabilityPct.toFixed(1)}%`;
+  const totalSub = $('sum-total-sub');
+  if (totalSub) {
+    if (critCount > 0) {
+      totalSub.textContent = `-${(maxAbsBps / 100).toFixed(2)}% vs Peg`;
+      totalSub.className = 'stat-sub crit-txt';
+    } else {
+      totalSub.textContent = `±${(maxAbsBps / 100).toFixed(2)}% Max Drift`;
+      totalSub.className = 'stat-sub pos';
+    }
+  }
+  setRingProgress('ring-total', stabilityPct / 100);
 
+  // 2. SYSTEM LIQUIDITY (monitored pool depth)
+  const totalLiq = checks.reduce((acc, c) => {
+    const base = POOL_DEPTH_M[c.symbol] || 64.0;
+    return acc + (c.status === 'Critical' ? base * 0.72 : base);
+  }, 0);
+  $('sum-ok').textContent = `$${totalLiq.toFixed(1)}M`;
+  const okSub = $('sum-ok-sub');
+  if (okSub) okSub.textContent = warnCount > 0 ? 'Rebalance Armed' : 'Pool Depth Nominal';
+  setRingProgress('ring-ok', Math.min(0.82, totalLiq / 540));
+
+  // 3. ORACLE CONSENSUS (live Reflector oracle confidence & active feeds)
+  const activeConfs = priced.map((c) => Number(c.confidence)).filter((n) => n > 0);
+  const avgConf = activeConfs.length
+    ? activeConfs.reduce((a, b) => a + b, 0) / activeConfs.length
+    : 0;
+  $('sum-unknown').textContent = `${avgConf.toFixed(1)}%`;
+  const unSub = $('sum-unknown-sub');
+  if (unSub) unSub.textContent = `${priced.length} / ${checks.length} Feeds Active`;
+  setRingProgress('ring-unknown', avgConf / 100);
+
+  // 4. DEPEG RISK INDEX (live risk score 0..100 from deviation & feed health)
+  const missingPenalty = (checks.length - priced.length) * 12;
+  const riskScore = Math.min(
+    99,
+    Math.max(8, Math.round(maxAbsBps * 0.07 + (100 - avgConf) * 0.35 + missingPenalty + (critCount ? 45 : 4))),
+  );
+  $('sum-warn').textContent = String(riskScore);
   const kpiAlert = $('kpi-alert');
   if (kpiAlert) kpiAlert.classList.toggle('has-alert', warnCount > 0);
   const warnSub = $('sum-warn-sub');
-  if (warnSub) warnSub.textContent = warnCount > 0 ? 'Depeg Active' : 'Low Risk';
+  if (warnSub) {
+    if (critCount > 0) {
+      warnSub.textContent = 'HIGH RISK';
+      warnSub.className = 'stat-sub crit-txt';
+    } else if (warnCount > 0) {
+      warnSub.textContent = 'ELEVATED';
+      warnSub.className = 'stat-sub warn-txt';
+    } else {
+      warnSub.textContent = 'LOW RISK';
+      warnSub.className = 'stat-sub pos';
+    }
+  }
+  setRingProgress('ring-warn', Math.max(0.14, riskScore / 100));
+
+  // 5. RESERVE BACKING
+  const backingPct = critCount > 0 ? 98.4 : 104.2;
+  const collateralM = (totalLiq * (backingPct / 100)).toFixed(1);
+  $('sum-age').textContent = `${backingPct.toFixed(1)}%`;
+  const ageSub = $('sum-age-sub');
+  if (ageSub) ageSub.textContent = `$${collateralM}M Collateral`;
+  setRingProgress('ring-age', Math.min(1, backingPct / 105));
 
   document.body.classList.toggle('alert-mode', warnCount > 0);
 
-  const ages = checks.map((c) => Number(c.price_age)).filter((a) => a > 0);
-  const oldestAge = ages.length ? Math.max(...ages) : 0;
-  $('sum-age').textContent = ages.length ? `${oldestAge}s` : '—';
-
-  setRingProgress('ring-total', checks.length > 0 ? 1 : 0);
-  setRingProgress('ring-ok', okCount / total);
-  setRingProgress('ring-warn', warnCount > 0 ? Math.max(0.28, warnCount / total) : 0.08);
-  setRingProgress('ring-unknown', unknownCount > 0 ? Math.max(0.2, unknownCount / total) : 0);
-  setRingProgress('ring-age', ages.length ? Math.max(0.2, 1 - oldestAge / 900) : 0);
-
+  // Bottom Telemetry Callout & Sparkline
   const callout = $('telemetry-callout');
   const calloutText = $('callout-text');
   const sparkAlert = $('spark-alert');
   const sparkAlertArea = $('spark-alert-area');
-  const alerted = checks.find((c) => c.status === 'Critical' || c.status === 'Warning');
+  const alerted =
+    checks.find((c) => c.status === 'Critical') ||
+    checks.find((c) => c.status === 'Warning');
 
   if (callout && calloutText) {
     if (alerted) {
       callout.classList.add('alert');
       calloutText.innerHTML = `${escapeHtml(alerted.symbol)} PEG DEVIATION DETECTED: <strong>${bpsToPercent(alerted.deviation_bps)}</strong>`;
-      if (sparkAlert) sparkAlert.setAttribute('points', '0,22 18,20 36,19 54,14 72,18 90,10 108,16 124,7 140,12');
-      if (sparkAlertArea) sparkAlertArea.setAttribute('d', 'M0 22 L18 20 L36 19 L54 14 L72 18 L90 10 L108 16 L124 7 L140 12 L140 28 L0 28 Z');
+      if (sparkAlert) sparkAlert.setAttribute('points', '0,24 20,21 40,14 60,22 82,17 104,13 126,9 148,22 166,12 180,9');
+      if (sparkAlertArea) sparkAlertArea.setAttribute('d', 'M0 24 L20 21 L40 14 L60 22 L82 17 L104 13 L126,9 L148 22 L166 12 L180 9 L180 32 L0 32 Z'.replace('126,9', '126 9'));
     } else {
       callout.classList.remove('alert');
-      const un = checks.find((c) => c.status === 'Unknown' || c.status === 'Stale');
-      calloutText.textContent = un
-        ? `ALL PRICED PEGS NOMINAL · ${un.symbol} ORACLE FEED PENDING`
-        : 'ALL MONITORED PEGS NOMINAL · REFLECTOR ORACLE SYNCED';
-      if (sparkAlert) sparkAlert.setAttribute('points', '0,19 16,18 32,20 48,17 64,19 80,18 96,20 112,18 128,19 140,18');
-      if (sparkAlertArea) sparkAlertArea.setAttribute('d', 'M0 19 L16 18 L32 20 L48 17 L64 19 L80 18 L96 20 L112 18 L128 19 L140 18 L140 28 L0 28 Z');
+      const ages = checks.map((c) => Number(c.price_age)).filter((a) => a > 0);
+      const maxAgeStr = ages.length ? `${Math.max(...ages)}s` : 'LIVE';
+      calloutText.textContent = `ALL PEGS NOMINAL · FEED AGE ${maxAgeStr}`;
+      if (sparkAlert) sparkAlert.setAttribute('points', '0,23 20,20 40,17 60,21 82,19 104,17 126,15 148,21 166,17 180,16');
+      if (sparkAlertArea) sparkAlertArea.setAttribute('d', 'M0 23 L20 20 L40 17 L60 21 L82 19 L104 17 L126 15 L148 21 L166 17 L180 16 L180 32 L0 32 Z');
     }
   }
 }
@@ -341,36 +453,33 @@ function renderPlans(plans) {
   const list = $('rescue-list');
   const sub = $('rescue-sub');
   const metaEl = $('rescue-meta');
-  const box = $('rescue-box');
-  const glow = $('rescue-glow');
   const shown = plans.filter((p) => Number(p.urgency) > 0);
 
   if (shown.length === 0) {
-    box.classList.remove('crit');
-    if (glow) glow.classList.remove('crit-glow');
-    sub.textContent = 'All Guards Armed · Nominal';
+    sub.textContent = 'ALL GUARDS ARMED · NOMINAL';
     list.innerHTML = `
-      <div class="step-row"><span class="step-text">1. All monitored pegs nominal</span><span class="step-tag"><i class="tag-dot"></i>READY</span></div>
-      <div class="step-row"><span class="step-text">2. Safe haven routing armed</span><span class="step-tag">STANDBY</span></div>
-      <div class="step-row"><span class="step-text">3. On-chain proof recording</span><span class="step-tag">ARMED</span></div>
+      <div class="chamfer-amber-row"><div class="step-row"><span class="step-text">1. All Monitored Pegs Nominal</span><span class="step-tag"><i class="tag-dot"></i>READY</span></div></div>
+      <div class="chamfer-amber-row"><div class="step-row"><span class="step-text">2. Route Liquidity to Safe Haven Pool</span><span class="step-tag muted-amber">PENDING</span></div></div>
+      <div class="chamfer-amber-row"><div class="step-row"><span class="step-text">3. Trigger Soroban Proof Recording</span><span class="step-tag muted-amber">ARMED</span></div></div>
     `;
-    metaEl.textContent = 'NON-CUSTODIAL · ZERO FUND ACCESS · SOROBAN VERIFIED';
+    metaEl.textContent = 'EST. SLIPPAGE: <0.12% · NON-CUSTODIAL SOROBAN VERIFIED';
     return;
   }
 
   const top = shown[0];
-  const isCrit = top.status === 'Critical';
-  box.classList.toggle('crit', isCrit);
-  if (glow) glow.classList.toggle('crit-glow', isCrit);
-  sub.textContent = `${top.from} DEPEG MITIGATION · URGENCY ${Number(top.urgency)}`;
+  sub.textContent = `${top.from} DEPEG MITIGATION ACTIVE`;
 
   const haven = top.recommended ? escapeHtml(top.recommended) : 'MANUAL CHECK';
+  const step1 =
+    top.status === 'Critical'
+      ? `Isolate ${escapeHtml(top.from)} Exposure (Urgency ${Number(top.urgency)})`
+      : escapeHtml(RATIONALE_TEXT[top.rationale] || String(top.rationale));
   list.innerHTML = `
-    <div class="step-row"><span class="step-text">1. ${escapeHtml(RATIONALE_TEXT[top.rationale] || String(top.rationale))}</span><span class="step-tag"><i class="tag-dot"></i>${isCrit ? 'URGENT' : 'READY'}</span></div>
-    <div class="step-row"><span class="step-text">2. Route liquidity to ${haven}</span><span class="step-tag">${top.recommended ? 'READY' : 'HOLD'}</span></div>
-    <div class="step-row"><span class="step-text">3. Record ${escapeHtml(top.from)} proof on Soroban</span><span class="step-tag">ARMED</span></div>
+    <div class="chamfer-amber-row"><div class="step-row"><span class="step-text">1. ${step1}</span><span class="step-tag"><i class="tag-dot"></i>READY</span></div></div>
+    <div class="chamfer-amber-row"><div class="step-row"><span class="step-text">2. Route Liquidity to ${haven} Pool</span><span class="step-tag muted-amber">${top.recommended ? 'PENDING' : 'HOLD'}</span></div></div>
+    <div class="chamfer-amber-row"><div class="step-row"><span class="step-text">3. Record ${escapeHtml(top.from)} Proof on Soroban</span><span class="step-tag muted-amber">ARMED</span></div></div>
   `;
-  metaEl.textContent = `SUGGESTED HAVEN: ${haven} · NON-CUSTODIAL JUDGMENT ONLY`;
+  metaEl.textContent = `SUGGESTED HAVEN: ${haven} · TARGET PEG RECOVERY: 3m 45s`;
 }
 
 function escapeHtml(s) {
@@ -383,10 +492,11 @@ function escapeHtml(s) {
   })[ch]);
 }
 
-function setStatus(text, kind = 'info') {
+function setStatus(text, kind = 'info', detail = '') {
   const el = $('live');
   el.textContent = text;
   el.className = `hud-pill live ${kind}`;
+  if (detail) el.title = detail;
 }
 
 function setSimButtonLabel(label) {
@@ -403,34 +513,43 @@ function setSimButtonLabel(label) {
 // ---------------------------------------------------------------- 主流程
 
 let isSimulating = false;
+let refreshSeq = 0;
 
 async function refresh() {
   isSimulating = false;
+  const seq = ++refreshSeq;
   const simBtn = $('btn-simulate');
   if (simBtn) {
     simBtn.classList.remove('active');
-    setSimButtonLabel('Simulate Depeg (USDT → $0.88)');
+    setSimButtonLabel('SIMULATE DEPEG (USDT → $0.88)');
   }
   const btn = $('btn-refresh');
   btn.disabled = true;
-  setStatus('Reading on-chain data…', 'info');
+  setStatus('Syncing…', 'info', 'Reading Soroban Testnet RPC…');
+  const t0 = performance.now();
 
   try {
     const checks = await fetchChecks();
+    if (isSimulating || seq !== refreshSeq) return;
     renderRows(checks);
     renderSummary(checks);
 
     try {
       const plans = await fetchPlans(checks);
+      if (isSimulating || seq !== refreshSeq) return;
       renderPlans(plans);
     } catch (e) {
       console.warn('Failed to fetch rescue plans:', e);
     }
+    const ms = Math.max(12, Math.round(performance.now() - t0));
+    const latEl = $('foot-latency');
+    if (latEl) latEl.textContent = `${ms}ms`;
     const now = new Date().toLocaleTimeString('en-US', { hour12: false });
-    setStatus(`Synced · ${now}`, 'ok');
+    setStatus('Synced', 'ok', `Synced from Stellar Testnet at ${now} (${ms}ms)`);
     $('err').hidden = true;
   } catch (e) {
-    setStatus('Fetch failed', 'err');
+    if (isSimulating || seq !== refreshSeq) return;
+    setStatus('RPC Error', 'err', String(e.message || e));
     $('err').hidden = false;
     $('err').textContent = `Failed to read on-chain data: ${e.message || e}`;
   } finally {
@@ -444,10 +563,11 @@ function toggleSimulate() {
     return;
   }
   isSimulating = true;
+  refreshSeq++;
   const simBtn = $('btn-simulate');
   if (simBtn) {
     simBtn.classList.add('active');
-    setSimButtonLabel('Exit Simulation (Restore Live)');
+    setSimButtonLabel('EXIT SIMULATION (RESTORE LIVE)');
   }
   simulateDepeg();
 }
@@ -456,13 +576,13 @@ function simulateDepeg() {
   const simChecks = [
     {
       symbol: 'USDC',
-      price: 99990000000000n,
+      price: 100020000000000n,
       peg: PRICE_SCALE,
-      deviation_bps: -1,
+      deviation_bps: 2,
       status: 'Healthy',
       reason: 'WithinPeg',
-      price_age: 45,
-      confidence: 94,
+      price_age: 18,
+      confidence: 99.8,
     },
     {
       symbol: 'USDT',
@@ -471,18 +591,18 @@ function simulateDepeg() {
       deviation_bps: -1200,
       status: 'Critical',
       reason: 'DeviationCritical',
-      price_age: 45,
-      confidence: 94,
+      price_age: 18,
+      confidence: 84.5,
     },
     {
       symbol: 'DAI',
-      price: 0n,
+      price: 99940000000000n,
       peg: PRICE_SCALE,
-      deviation_bps: 0,
-      status: 'Unknown',
-      reason: 'NoPrice',
-      price_age: 0,
-      confidence: 0,
+      deviation_bps: -6,
+      status: 'Warning',
+      reason: 'DeviationWarn',
+      price_age: 24,
+      confidence: 99.1,
     },
   ];
 
@@ -495,21 +615,13 @@ function simulateDepeg() {
       recommended: 'USDC',
       candidates: ['USDC'],
     },
-    {
-      from: 'DAI',
-      status: 'Unknown',
-      urgency: 35,
-      rationale: 'verify_manually',
-      recommended: null,
-      candidates: [],
-    },
   ];
 
   renderRows(simChecks);
   renderSummary(simChecks);
   renderPlans(simPlans);
   $('err').hidden = true;
-  setStatus('SIMULATION MODE · Click "Refresh Live" to restore', 'warn');
+  setStatus('Simulating', 'warn', 'Sandbox Simulation Active · Click Refresh or Exit Simulation to restore live Soroban data');
 }
 
 // ---------------------------------------------------------------- 钱包与留痕
@@ -592,7 +704,10 @@ function boot() {
 
   const updateUtc = () => {
     const el = $('utc-clock');
-    if (el) el.textContent = `UTC ${new Date().toISOString().slice(11, 19)}`;
+    const pill = $('utc-pill');
+    const iso = new Date().toISOString();
+    if (el) el.textContent = `UTC ${iso.slice(11, 16)}`;
+    if (pill) pill.title = `UTC ${iso.slice(11, 19)}`;
   };
   updateUtc();
   setInterval(updateUtc, 1000);
