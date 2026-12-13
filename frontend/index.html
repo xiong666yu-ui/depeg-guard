@@ -3,97 +3,102 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>DepegGuard · Stablecoin Depeg Monitor on Stellar</title>
+  <title>DepegGuard · Institutional Risk Mitigation Terminal</title>
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Ccircle cx='8' cy='8' r='6' fill='%2322d3ee'/%3E%3C/svg%3E">
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
 
-<header class="top">
-  <div class="brand-wrap">
-    <div class="logo-shield logo-owl" aria-hidden="true">
-      <img src="assets/sentinel-owl.jpg" alt="DepegGuard Sentinel Owl" width="48" height="48">
-    </div>
-    <div class="brand">
-      <div class="brand-title-row">
-        <h1>DepegGuard</h1>
-        <span class="ver-pill">Sentinel Owl · On-Chain</span>
+<header class="top-wrap">
+  <div class="chamfer-box">
+    <div class="chamfer-inner top-inner">
+      <div class="brand-wrap">
+        <div class="logo-shield" aria-hidden="true">
+          <img src="assets/sentinel-owl.jpg" alt="DepegGuard Sentinel Owl" width="48" height="48">
+        </div>
+        <div class="brand">
+          <div class="brand-title-row">
+            <h1>DepegGuard</h1>
+            <span class="ver-pill">Sentinel Owl · On-Chain</span>
+          </div>
+          <p class="sub">Institutional Risk Mitigation Terminal · UST (2022) &amp; USDC (2023) Never Again</p>
+        </div>
       </div>
-      <p class="sub">Never blink. Because UST (2022) and USDC (2023) taught us pegs hold until they don't.</p>
+      <div class="top-right">
+        <p id="live" class="hud-pill live info">Loading…</p>
+        <span class="hud-pill net-pill">Stellar Testnet</span>
+        <span id="utc-clock" class="hud-pill">UTC --:--</span>
+      </div>
     </div>
-  </div>
-  <div class="top-right">
-    <p id="live" class="live info">Loading…</p>
-    <span class="net-pill">Stellar Testnet</span>
   </div>
 </header>
 
 <main>
 
   <section class="summary" aria-label="Summary">
-    <div class="stat">
-      <div class="stat-left">
-        <span class="k">Monitored</span>
-        <span class="v" id="sum-total">—</span>
-        <span class="sub-k">Active Assets</span>
-      </div>
-      <div class="stat-ring" aria-hidden="true">
-        <svg viewBox="0 0 36 36" width="38" height="38">
+    <div class="chamfer-box">
+      <div class="chamfer-inner stat-inner">
+        <div class="stat-left">
+          <span class="stat-k">Monitored</span>
+          <span class="stat-v" id="sum-total">—</span>
+          <span class="stat-sub">Active Assets</span>
+        </div>
+        <svg viewBox="0 0 36 36" width="38" height="38" aria-hidden="true">
           <circle cx="18" cy="18" r="14" fill="none" stroke="rgba(148,163,184,0.15)" stroke-width="3"/>
           <circle cx="18" cy="18" r="14" fill="none" stroke="#22d3ee" stroke-width="3" stroke-dasharray="62 88" stroke-linecap="round" transform="rotate(-90 18 18)"/>
         </svg>
       </div>
     </div>
 
-    <div class="stat ok">
-      <div class="stat-left">
-        <span class="k">Healthy</span>
-        <span class="v" id="sum-ok">—</span>
-        <span class="sub-k">Stable &amp; Pegged</span>
-      </div>
-      <div class="stat-ring" aria-hidden="true">
-        <svg viewBox="0 0 36 36" width="38" height="38">
+    <div class="chamfer-box ok">
+      <div class="chamfer-inner stat-inner">
+        <div class="stat-left">
+          <span class="stat-k">Healthy</span>
+          <span class="stat-v" id="sum-ok">—</span>
+          <span class="stat-sub">Nominal &amp; Pegged</span>
+        </div>
+        <svg viewBox="0 0 36 36" width="38" height="38" aria-hidden="true">
           <circle cx="18" cy="18" r="14" fill="none" stroke="rgba(34,197,94,0.18)" stroke-width="3"/>
           <circle cx="18" cy="18" r="14" fill="none" stroke="#22c55e" stroke-width="3" stroke-dasharray="68 88" stroke-linecap="round" transform="rotate(-90 18 18)"/>
         </svg>
       </div>
     </div>
 
-    <div class="stat warn">
-      <div class="stat-left">
-        <span class="k">Alert</span>
-        <span class="v" id="sum-warn">—</span>
-        <span class="sub-k" id="sum-warn-sub">No Depeg Alerts</span>
-      </div>
-      <div class="stat-ring" aria-hidden="true">
-        <svg viewBox="0 0 36 36" width="38" height="38">
+    <div class="chamfer-box warn">
+      <div class="chamfer-inner stat-inner">
+        <div class="stat-left">
+          <span class="stat-k">Alert</span>
+          <span class="stat-v" id="sum-warn">—</span>
+          <span class="stat-sub">Depeg Triggers</span>
+        </div>
+        <svg viewBox="0 0 36 36" width="38" height="38" aria-hidden="true">
           <circle cx="18" cy="18" r="14" fill="none" stroke="rgba(245,158,11,0.25)" stroke-width="3"/>
         </svg>
       </div>
     </div>
 
-    <div class="stat unknown">
-      <div class="stat-left">
-        <span class="k">Unknown / Stale</span>
-        <span class="v" id="sum-unknown">—</span>
-        <span class="sub-k">Oracle Check</span>
-      </div>
-      <div class="stat-ring" aria-hidden="true">
-        <svg viewBox="0 0 36 36" width="38" height="38">
+    <div class="chamfer-box muted-box">
+      <div class="chamfer-inner stat-inner">
+        <div class="stat-left">
+          <span class="stat-k">Unknown / Stale</span>
+          <span class="stat-v" id="sum-unknown">—</span>
+          <span class="stat-sub">Oracle Check</span>
+        </div>
+        <svg viewBox="0 0 36 36" width="38" height="38" aria-hidden="true">
           <circle cx="18" cy="18" r="14" fill="rgba(148,163,184,0.1)" stroke="rgba(148,163,184,0.22)" stroke-width="1.5"/>
           <text x="18" y="23" text-anchor="middle" fill="#94a3b8" font-size="16" font-weight="700">!</text>
         </svg>
       </div>
     </div>
 
-    <div class="stat age">
-      <div class="stat-left">
-        <span class="k">Oldest Data</span>
-        <span class="v" id="sum-age">—</span>
-        <span class="sub-k">Data Age</span>
-      </div>
-      <div class="stat-ring" aria-hidden="true">
-        <svg viewBox="0 0 36 36" width="38" height="38">
+    <div class="chamfer-box muted-box">
+      <div class="chamfer-inner stat-inner">
+        <div class="stat-left">
+          <span class="stat-k">Oldest Data</span>
+          <span class="stat-v" id="sum-age">—</span>
+          <span class="stat-sub">Feed Latency</span>
+        </div>
+        <svg viewBox="0 0 36 36" width="38" height="38" aria-hidden="true">
           <circle cx="18" cy="18" r="14" fill="rgba(148,163,184,0.08)" stroke="rgba(148,163,184,0.22)" stroke-width="1.5"/>
           <path d="M18 11V18L22.5 20.5" stroke="#94a3b8" stroke-width="2" stroke-linecap="round" fill="none"/>
         </svg>
@@ -101,81 +106,78 @@
     </div>
   </section>
 
-  <section class="panel table-panel">
-    <table>
-      <thead>
-        <tr>
-          <th>Asset</th>
-          <th class="num">Price (USD)</th>
-          <th class="num">Peg Target</th>
-          <th class="num">Deviation</th>
-          <th>Status</th>
-          <th>Reason</th>
-          <th class="num">Data Age</th>
-          <th>Confidence</th>
-        </tr>
-      </thead>
-      <tbody id="rows">
-        <tr class="loading"><td colspan="8">Reading from Stellar Testnet…</td></tr>
-      </tbody>
-    </table>
-    <p id="err" class="err" hidden></p>
-  </section>
-
-  <section class="panel rescue" id="rescue" hidden>
-    <h2>Rescue Plan</h2>
-    <div id="rescue-list"></div>
-    <p class="note">Judgment only — DepegGuard never moves your funds. Execution is always up to you.</p>
-  </section>
-
-  <section class="panel actions">
-    <div class="btns">
-      <button id="btn-refresh" type="button">Refresh Live Data</button>
-      <button id="btn-simulate" type="button">Simulate Depeg (USDT → $0.88)</button>
-      <span class="sep"></span>
-      <button type="button" data-record="USDC">Record USDC</button>
-      <button type="button" data-record="USDT">Record USDT</button>
-      <button type="button" data-record="DAI">Record DAI</button>
-      <a id="txlink" class="txlink" target="_blank" rel="noopener" hidden>View Transaction →</a>
+  <section class="main-grid">
+    <!-- Left: Stablecoin Peg Monitor -->
+    <div class="chamfer-box">
+      <div class="chamfer-inner">
+        <div class="panel-head">
+          <div>
+            <h2 class="panel-title">Stablecoin Peg Monitor</h2>
+            <p class="panel-sub">Real-Time Soroban Oracle Feed · Reflector 14-Dec</p>
+          </div>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Asset</th>
+                <th class="num">Price</th>
+                <th class="num">Peg Target</th>
+                <th class="num">Deviation</th>
+                <th>Confidence</th>
+                <th>Status</th>
+              </tr>
+            </thead>
+            <tbody id="rows">
+              <tr class="loading"><td colspan="6">Reading from Stellar Testnet…</td></tr>
+            </tbody>
+          </table>
+          <p id="err" class="err" hidden></p>
+        </div>
+        <div class="action-bar">
+          <button id="btn-refresh" type="button">Refresh Live</button>
+          <button type="button" data-record="USDC">Record USDC</button>
+          <button type="button" data-record="USDT">Record USDT</button>
+          <button type="button" data-record="DAI">Record DAI</button>
+          <a id="txlink" target="_blank" rel="noopener" hidden>View Tx →</a>
+          <span id="wallet-note" class="muted" style="font-size:11px;margin-left:auto;"></span>
+        </div>
+      </div>
     </div>
-    <p id="wallet-note" class="note"></p>
-  </section>
 
-  <section class="panel two">
-    <div>
-      <h2>On-Chain Info</h2>
-      <dl class="meta">
-        <dt>Network</dt>
-        <dd>Stellar Testnet</dd>
-        <dt>Guard Contract</dt>
-        <dd>
-          <a id="guard-id" class="addr-pill" target="_blank" rel="noopener"></a>
-          <button type="button" class="copy-btn" data-copy="guard-id">Copy</button>
-        </dd>
-        <dt>Oracle</dt>
-        <dd>
-          <a id="oracle-id" class="addr-pill" target="_blank" rel="noopener"></a>
-          <button type="button" class="copy-btn" data-copy="oracle-id">Copy</button>
-        </dd>
-        <dt>Price Feed</dt>
-        <dd>Reflector External CEX &amp; DEX · 14 decimals · 300s refresh</dd>
-      </dl>
-    </div>
-    <div>
-      <h2>How to Read This</h2>
-      <ul class="rules">
-        <li><b>Deviation</b> is measured against each asset's own peg target (e.g. EURC vs EUR, not 1.00 USD).</li>
-        <li><b>Confidence</b> measures data freshness only, independent of deviation magnitude.</li>
-        <li><b>Unknown</b> (missing oracle price) and <b>Stale</b> (expired price) are distinct states.</li>
-        <li>Missing oracle prices return <b>Unknown</b> — never treated as $0.00 to avoid false 100% depeg alerts.</li>
-      </ul>
+    <!-- Right: Rescue Plan -->
+    <div class="chamfer-box amber" id="rescue-box">
+      <div class="chamfer-inner rescue-inner">
+        <div>
+          <div class="rescue-head">
+            <div>
+              <h2 class="rescue-title">Rescue Plan</h2>
+              <p class="rescue-sub" id="rescue-sub">All Guards Armed · Judgment Only</p>
+            </div>
+          </div>
+          <div class="rescue-steps" id="rescue-list" style="margin-top:12px;">
+            <div class="step-row"><span>1. All monitored pegs nominal</span><span class="step-tag">READY</span></div>
+            <div class="step-row"><span>2. Safe haven routing armed</span><span class="step-tag">STANDBY</span></div>
+            <div class="step-row"><span>3. On-chain proof recording</span><span class="step-tag">ARMED</span></div>
+          </div>
+        </div>
+        <div>
+          <div class="rescue-meta" id="rescue-meta">
+            NON-CUSTODIAL · ZERO FUND ACCESS · SOROBAN VERIFIED
+          </div>
+          <button id="btn-simulate" class="cta-sim" type="button" style="margin-top:10px;">
+            Simulate Depeg (USDT → $0.88)
+          </button>
+        </div>
+      </div>
     </div>
   </section>
 
 </main>
 
-<footer class="era-foot">
-  Built for Stellar's 2026 multi-stablecoin era — 7 stablecoins, 1 on-chain sentinel.
+<footer class="telemetry-foot">
+  <span>SENTINEL ENGINE · CONTRACT: <a id="guard-id" target="_blank" rel="noopener"></a> · ORACLE: <a id="oracle-id" target="_blank" rel="noopener"></a></span>
+  <span>NETWORK: STELLAR TESTNET · 2026 MULTI-STABLECOIN ERA · ALL GUARDS ARMED</span>
 </footer>
 
 <script type="module" src="dist/bundle.js"></script>

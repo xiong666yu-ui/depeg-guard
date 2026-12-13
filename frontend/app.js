@@ -213,16 +213,14 @@ function renderRows(checks) {
       <td class="num ${Number(c.deviation_bps) === 0 ? 'muted' : 'dev'}">
         ${price === null ? '<span class="dash">—</span>' : `<span class="dev-wrap"><span>${bpsToPercent(c.deviation_bps)}</span><span class="dev-bar"><span class="dev-fill ${devCls}" style="width:${devPctWidth}%"></span></span></span>`}
       </td>
-      <td>
-        <span class="badge ${meta.cls}" title="${escapeHtml(meta.hint)}">
-          <i class="dot"></i>${escapeHtml(meta.label)}
-        </span>
-      </td>
-      <td class="num">${escapeHtml(REASON_TEXT[c.reason] || String(c.reason))}</td>
-      <td class="num">${formatAge(c.price_age)}</td>
       <td class="conf">
         <span class="bar"><span class="fill" style="width:${Number(c.confidence)}%"></span></span>
         <span class="cfnum">${Number(c.confidence)}%</span>
+      </td>
+      <td>
+        <span class="badge ${meta.cls}" title="${escapeHtml(meta.hint)}">
+          ${escapeHtml(meta.label)}
+        </span>
       </td>
     `;
     tbody.appendChild(tr);
@@ -255,54 +253,36 @@ const RATIONALE_TEXT = {
  * 健康币的建议是「无需动作」，摆在页面上只是噪音。
  */
 function renderPlans(plans) {
-  const box = $('rescue');
   const list = $('rescue-list');
+  const sub = $('rescue-sub');
+  const metaEl = $('rescue-meta');
+  const box = $('rescue-box');
   const shown = plans.filter((p) => Number(p.urgency) > 0);
 
   if (shown.length === 0) {
-    box.hidden = true;
-    list.innerHTML = '';
+    box.classList.remove('crit');
+    sub.textContent = 'All Guards Armed · Nominal';
+    list.innerHTML = `
+      <div class="step-row"><span>1. All monitored pegs nominal</span><span class="step-tag">READY</span></div>
+      <div class="step-row"><span>2. Safe haven routing armed</span><span class="step-tag">STANDBY</span></div>
+      <div class="step-row"><span>3. On-chain proof recording</span><span class="step-tag">ARMED</span></div>
+    `;
+    metaEl.textContent = 'NON-CUSTODIAL · ZERO FUND ACCESS · SOROBAN VERIFIED';
     return;
   }
 
-  box.hidden = false;
-  list.innerHTML = '';
+  const top = shown[0];
+  const isCrit = top.status === 'Critical';
+  box.classList.toggle('crit', isCrit);
+  sub.textContent = `${top.from} ${top.status.toUpperCase()} · URGENCY ${Number(top.urgency)}`;
 
-  for (const p of shown) {
-    const meta = STATUS_META[p.status] || { label: p.status, cls: 'st-unknown' };
-    const haven = p.recommended
-      ? `<span class="haven">${escapeHtml(p.recommended)}</span>`
-      : '<span class="haven none">None</span>';
-    const others =
-      p.candidates.length > 1
-        ? `<span class="alts">Alt: ${p.candidates
-            .filter((c) => c !== p.recommended)
-            .map(escapeHtml)
-            .join(', ')}</span>`
-        : '';
-
-    const div = document.createElement('div');
-    div.className = `rescue-card ${meta.cls}`;
-    const routeHtml = p.recommended
-      ? `<div class="rc-route"><span>${escapeHtml(p.from)}</span><span class="arrow">→</span><span class="haven">${escapeHtml(p.recommended)}</span></div>`
-      : '';
-
-    div.innerHTML = `
-      <div class="rc-head">
-        <div class="rc-title">
-          <span class="rc-sym">${escapeHtml(p.from)}</span>
-          <span class="badge ${meta.cls}"><i class="dot"></i>${escapeHtml(meta.label)}</span>
-        </div>
-        <span class="rc-urg">Urgency ${Number(p.urgency)}</span>
-      </div>
-      <p class="rc-text">${escapeHtml(RATIONALE_TEXT[p.rationale] || String(p.rationale))}</p>
-      <div class="rc-foot">
-        <p class="rc-haven">Suggested Safe Haven: ${haven}${others}</p>
-        ${routeHtml}
-      </div>
-    `;
-    list.appendChild(div);
-  }
+  const haven = top.recommended ? escapeHtml(top.recommended) : 'MANUAL CHECK';
+  list.innerHTML = `
+    <div class="step-row"><span>1. ${escapeHtml(RATIONALE_TEXT[top.rationale] || String(top.rationale))}</span><span class="step-tag">ALERT</span></div>
+    <div class="step-row"><span>2. Route liquidity to ${haven}</span><span class="step-tag">${top.recommended ? 'READY' : 'HOLD'}</span></div>
+    <div class="step-row"><span>3. Record ${escapeHtml(top.from)} proof on Soroban</span><span class="step-tag">ARMED</span></div>
+  `;
+  metaEl.textContent = `SUGGESTED HAVEN: ${haven} · NON-CUSTODIAL JUDGMENT ONLY`;
 }
 
 function escapeHtml(s) {
@@ -507,10 +487,17 @@ function bindWalletButtons() {
 // ---------------------------------------------------------------- Boot
 
 function boot() {
-  $('guard-id').textContent = GUARD_ID;
+  $('guard-id').textContent = `${GUARD_ID.slice(0, 6)}…${GUARD_ID.slice(-4)}`;
   $('guard-id').href = `https://lab.stellar.org/r/testnet/contract/${GUARD_ID}`;
-  $('oracle-id').textContent = ORACLE_ID;
+  $('oracle-id').textContent = `${ORACLE_ID.slice(0, 6)}…${ORACLE_ID.slice(-4)}`;
   $('oracle-id').href = `https://lab.stellar.org/r/testnet/contract/${ORACLE_ID}`;
+
+  const updateUtc = () => {
+    const el = $('utc-clock');
+    if (el) el.textContent = `UTC ${new Date().toISOString().slice(11, 19)}`;
+  };
+  updateUtc();
+  setInterval(updateUtc, 1000);
 
   $('btn-refresh').addEventListener('click', refresh);
   $('btn-simulate').addEventListener('click', toggleSimulate);
