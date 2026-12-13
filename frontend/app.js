@@ -197,6 +197,10 @@ function renderRows(checks) {
       sym === 'USDT' ? 'coin-usdt' :
       sym === 'DAI'  ? 'coin-dai'  : 'coin-def';
 
+    const absBps = Math.min(Math.abs(Number(c.deviation_bps)), 500);
+    const devPctWidth = Math.max(price === null ? 0 : Math.round((absBps / 500) * 100), price === null ? 0 : 6);
+    const devCls = c.status === 'Critical' ? 'crit' : c.status === 'Warning' ? 'warn' : '';
+
     tr.innerHTML = `
       <td>
         <div class="asset-cell">
@@ -207,7 +211,7 @@ function renderRows(checks) {
       <td class="num">${price === null ? '<span class="dash">—</span>' : '$' + price}</td>
       <td class="num muted">${peg === null ? '—' : peg}</td>
       <td class="num ${Number(c.deviation_bps) === 0 ? 'muted' : 'dev'}">
-        ${price === null ? '<span class="dash">—</span>' : bpsToPercent(c.deviation_bps)}
+        ${price === null ? '<span class="dash">—</span>' : `<span class="dev-wrap"><span>${bpsToPercent(c.deviation_bps)}</span><span class="dev-bar"><span class="dev-fill ${devCls}" style="width:${devPctWidth}%"></span></span></span>`}
       </td>
       <td>
         <span class="badge ${meta.cls}" title="${escapeHtml(meta.hint)}">
