@@ -200,6 +200,44 @@ main {
   gap: 12px;
 }
 
+@keyframes shimmerX {
+  0%   { background-position: -200% 0; }
+  100% { background-position: 200% 0; }
+}
+
+@keyframes pulseGlow {
+  0%, 100% { opacity: 0.55; }
+  50%      { opacity: 1; }
+}
+
+.stat::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 12%;
+  right: 12%;
+  height: 1.5px;
+  background: linear-gradient(90deg, transparent, rgba(34, 211, 238, 0.85), transparent);
+  background-size: 200% 100%;
+  animation: shimmerX 5s linear infinite;
+}
+
+.stat.ok::before {
+  background: linear-gradient(90deg, transparent, rgba(34, 197, 94, 0.9), transparent);
+  background-size: 200% 100%;
+}
+
+.stat.warn::before {
+  background: linear-gradient(90deg, transparent, rgba(245, 158, 11, 0.9), transparent);
+  background-size: 200% 100%;
+}
+
+.stat.unknown::before,
+.stat.age::before {
+  background: linear-gradient(90deg, transparent, rgba(148, 163, 184, 0.55), transparent);
+  background-size: 200% 100%;
+}
+
 .stat {
   background: var(--panel);
   border: 1px solid var(--border);
@@ -447,10 +485,28 @@ thead th.num {
 
 /* Rescue Plan */
 .rescue {
-  border-color: rgba(245, 158, 11, 0.32);
-  background: linear-gradient(180deg, rgba(245, 158, 11, 0.06), var(--panel));
-  box-shadow: 0 0 32px rgba(245, 158, 11, 0.06);
+  position: relative;
+  border-color: rgba(245, 158, 11, 0.4);
+  background: linear-gradient(180deg, rgba(245, 158, 11, 0.08), var(--panel));
+  box-shadow: 0 0 36px rgba(245, 158, 11, 0.12), inset 0 1px 0 rgba(251, 191, 36, 0.25);
+  overflow: hidden;
 }
+
+.rescue::before,
+.rescue::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 2px;
+  background: linear-gradient(90deg, transparent 0%, rgba(251, 191, 36, 0.95) 50%, transparent 100%);
+  background-size: 200% 100%;
+  animation: shimmerX 3.5s linear infinite;
+  pointer-events: none;
+}
+
+.rescue::before { top: 0; }
+.rescue::after  { bottom: 0; animation-direction: reverse; }
 
 .rescue-card {
   background: rgba(10, 15, 26, 0.65);
@@ -559,14 +615,16 @@ button:disabled {
 }
 
 #btn-refresh {
-  background: linear-gradient(135deg, rgba(14, 165, 233, 0.25), rgba(34, 211, 238, 0.18));
-  border-color: rgba(34, 211, 238, 0.5);
+  position: relative;
+  background: linear-gradient(135deg, rgba(14, 165, 233, 0.32), rgba(34, 211, 238, 0.22));
+  border-color: rgba(34, 211, 238, 0.65);
   color: #e0f2fe;
-  box-shadow: 0 0 18px rgba(34, 211, 238, 0.16);
+  box-shadow: 0 0 22px rgba(34, 211, 238, 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.25);
 }
 
 #btn-refresh:hover:not(:disabled) {
-  background: linear-gradient(135deg, rgba(14, 165, 233, 0.38), rgba(34, 211, 238, 0.28));
+  background: linear-gradient(135deg, rgba(14, 165, 233, 0.45), rgba(34, 211, 238, 0.32));
+  box-shadow: 0 0 28px rgba(34, 211, 238, 0.42);
 }
 
 .sep {
