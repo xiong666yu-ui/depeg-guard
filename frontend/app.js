@@ -277,6 +277,10 @@ function renderPlans(plans) {
 
     const div = document.createElement('div');
     div.className = `rescue-card ${meta.cls}`;
+    const routeHtml = p.recommended
+      ? `<div class="rc-route"><span>${escapeHtml(p.from)}</span><span class="arrow">→</span><span class="haven">${escapeHtml(p.recommended)}</span></div>`
+      : '';
+
     div.innerHTML = `
       <div class="rc-head">
         <div class="rc-title">
@@ -286,7 +290,10 @@ function renderPlans(plans) {
         <span class="rc-urg">Urgency ${Number(p.urgency)}</span>
       </div>
       <p class="rc-text">${escapeHtml(RATIONALE_TEXT[p.rationale] || String(p.rationale))}</p>
-      <p class="rc-haven">Suggested Safe Haven: ${haven}${others}</p>
+      <div class="rc-foot">
+        <p class="rc-haven">Suggested Safe Haven: ${haven}${others}</p>
+        ${routeHtml}
+      </div>
     `;
     list.appendChild(div);
   }
@@ -310,7 +317,15 @@ function setStatus(text, kind = 'info') {
 
 // ---------------------------------------------------------------- 主流程
 
+let isSimulating = false;
+
 async function refresh() {
+  isSimulating = false;
+  const simBtn = $('btn-simulate');
+  if (simBtn) {
+    simBtn.classList.remove('active');
+    simBtn.textContent = 'Simulate Depeg (USDT → $0.88)';
+  }
   const btn = $('btn-refresh');
   btn.disabled = true;
   setStatus('Reading on-chain data…', 'info');
@@ -337,6 +352,20 @@ async function refresh() {
   } finally {
     btn.disabled = false;
   }
+}
+
+function toggleSimulate() {
+  if (isSimulating) {
+    refresh();
+    return;
+  }
+  isSimulating = true;
+  const simBtn = $('btn-simulate');
+  if (simBtn) {
+    simBtn.classList.add('active');
+    simBtn.textContent = 'Exit Simulation (Restore Live)';
+  }
+  simulateDepeg();
 }
 
 function simulateDepeg() {
@@ -478,7 +507,7 @@ function boot() {
   $('oracle-id').href = `https://lab.stellar.org/r/testnet/contract/${ORACLE_ID}`;
 
   $('btn-refresh').addEventListener('click', refresh);
-  $('btn-simulate').addEventListener('click', simulateDepeg);
+  $('btn-simulate').addEventListener('click', toggleSimulate);
 
   document.querySelectorAll('[data-record]').forEach((b) => {
     b.addEventListener('click', () => recordOnChain(b.dataset.record));
